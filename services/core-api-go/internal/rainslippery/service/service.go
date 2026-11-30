@@ -3,7 +3,9 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 
 	"github.com/google/uuid"
 
@@ -48,6 +50,21 @@ type RainSlipperyInput struct {
 	SlipperyStop      *string    `json:"slippery_stop"`
 	SlipperyHours     *float64   `json:"slippery_hours"`
 	RainfallMm        *float64   `json:"rainfall_mm"`
+
+	// Nulls = isian yang dikirim eksplisit null (PATCH: kosongkan). Diisi UnmarshalJSON.
+	Nulls map[string]bool `json:"-"`
+}
+
+// UnmarshalJSON membaca isian seperti biasa (isian asing tetap ditolak) sambil mencatat isian yang dikirim null.
+func (in *RainSlipperyInput) UnmarshalJSON(b []byte) error {
+	type plain RainSlipperyInput // tanpa method → tidak memanggil dirinya lagi
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode((*plain)(in)); err != nil {
+		return err
+	}
+	in.Nulls = dailyinput.NullKeys(b)
+	return nil
 }
 
 func (s *Service) List(ctx context.Context, a access.Actor, f dailyinput.DailyFilter) ([]domain.RainSlipperyLog, error) {
@@ -88,17 +105,29 @@ func (s *Service) Update(ctx context.Context, a access.Actor, id int64, patch Ra
 		return nil, err
 	}
 	in := rainSlipperyToInput(cur, pd)
-	// Jam salah satu pasangan berubah tanpa total baru → total pasangan itu dihitung ulang.
-	if (patch.RainStart != nil || patch.RainStop != nil) && patch.RainHours == nil {
+	// Jam salah satu pasangan berubah (diisi ulang atau dikosongkan) tanpa total baru → total pasangan itu dihitung ulang.
+	changed := func(p *string, keys ...string) bool {
+		if p != nil {
+			return true
+		}
+		for _, k := range keys {
+			if patch.Nulls[k] {
+				return true
+			}
+		}
+		return false
+	}
+	if (changed(patch.RainStart, "rain_start", "rain_stop") || patch.RainStop != nil) && patch.RainHours == nil {
 		in.RainHours = nil
 	}
-	if (patch.WaitSlipperyStart != nil || patch.WaitSlipperyStop != nil) && patch.WaitSlipperyHours == nil {
+	if (changed(patch.WaitSlipperyStart, "wait_slippery_start", "wait_slippery_stop") || patch.WaitSlipperyStop != nil) && patch.WaitSlipperyHours == nil {
 		in.WaitSlipperyHours = nil
 	}
-	if (patch.SlipperyStart != nil || patch.SlipperyStop != nil) && patch.SlipperyHours == nil {
+	if (changed(patch.SlipperyStart, "slippery_start", "slippery_stop") || patch.SlipperyStop != nil) && patch.SlipperyHours == nil {
 		in.SlipperyHours = nil
 	}
 	dailyinput.Overlay(&in, patch)
+	dailyinput.ClearNulls(&in, patch.Nulls) // isian yang dikirim null = dikosongkan (mis. jam Stop dibatalkan)
 	if errs := applyRainSlippery(pd, cur, in); len(errs) > 0 {
 		return nil, apperror.Invalid("%s", errs[0].Message)
 	}
@@ -133,6 +162,7 @@ func rainSlipperyToInput(t *domain.RainSlipperyLog, pd *dailyinput.ProjectData) 
 }
 
 // applyRainSlippery memvalidasi isian LENGKAP ke t: tanggal & shift wajib; tiga pasangan jam opsional.
+// Tiap pasangan boleh hanya berisi jam MULAI (kejadian sedang berlangsung); jam selesai diisi lewat ubah data.
 func applyRainSlippery(pd *dailyinput.ProjectData, t *domain.RainSlipperyLog, in RainSlipperyInput) []dailyinput.RowIssue {
 	var errs []dailyinput.RowIssue
 	sh, dateOK := pd.ApplyDateShift(&t.OperationalDate, in.OperationalDate, in.Shift, &errs)
@@ -142,10 +172,10 @@ func applyRainSlippery(pd *dailyinput.ProjectData, t *domain.RainSlipperyLog, in
 
 	d := t.OperationalDate
 	t.RainStartAt, t.RainStopAt, t.RainHours = pd.Range(sh, d, dateOK, in.RainStart, in.RainStop, in.RainHours,
-		dailyinput.RangeCols{Start: "rain_start", End: "rain_stop", Hours: "rain_hours"}, &errs)
+		dailyinput.RangeCols{Start: "rain_start", End: "rain_stop", Hours: "rain_hours", OpenEnd: true}, &errs)
 	t.WaitSlipperyStartAt, t.WaitSlipperyStopAt, t.WaitSlipperyHours = pd.Range(sh, d, dateOK, in.WaitSlipperyStart, in.WaitSlipperyStop,
-		in.WaitSlipperyHours, dailyinput.RangeCols{Start: "wait_slippery_start", End: "wait_slippery_stop", Hours: "wait_slippery_hours"}, &errs)
+		in.WaitSlipperyHours, dailyinput.RangeCols{Start: "wait_slippery_start", End: "wait_slippery_stop", Hours: "wait_slippery_hours", OpenEnd: true}, &errs)
 	t.SlipperyStartAt, t.SlipperyStopAt, t.SlipperyHours = pd.Range(sh, d, dateOK, in.SlipperyStart, in.SlipperyStop,
-		in.SlipperyHours, dailyinput.RangeCols{Start: "slippery_start", End: "slippery_stop", Hours: "slippery_hours"}, &errs)
+		in.SlipperyHours, dailyinput.RangeCols{Start: "slippery_start", End: "slippery_stop", Hours: "slippery_hours", OpenEnd: true}, &errs)
 	return errs
 }

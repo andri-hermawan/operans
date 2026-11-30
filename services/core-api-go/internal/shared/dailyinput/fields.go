@@ -1,6 +1,7 @@
 package dailyinput
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"reflect"
@@ -127,6 +128,34 @@ func Overlay[T any](dst *T, patch T) {
 	for i := range p.NumField() {
 		if f := p.Field(i); f.Kind() == reflect.Pointer && !f.IsNil() {
 			d.Field(i).Set(f)
+		}
+	}
+}
+
+// NullKeys = nama isian yang DIKIRIM eksplisit null di body JSON. Pada ubah (PATCH) isian yang tidak dikirim dibiarkan,
+// sedangkan isian null berarti "kosongkan" — pointer biasa tidak bisa membedakan keduanya.
+func NullKeys(body []byte) map[string]bool {
+	var raw map[string]json.RawMessage
+	if json.Unmarshal(body, &raw) != nil {
+		return nil
+	}
+	out := map[string]bool{}
+	for k, v := range raw {
+		if string(v) == "null" {
+			out[k] = true
+		}
+	}
+	return out
+}
+
+// ClearNulls mengosongkan (nil) setiap field pointer dst yang tag json-nya ada di keys.
+func ClearNulls[T any](dst *T, keys map[string]bool) {
+	d := reflect.ValueOf(dst).Elem()
+	t := d.Type()
+	for i := range d.NumField() {
+		name, _, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+		if f := d.Field(i); f.Kind() == reflect.Pointer && keys[name] {
+			f.SetZero()
 		}
 	}
 }

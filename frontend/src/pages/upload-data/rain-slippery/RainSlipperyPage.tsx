@@ -20,8 +20,28 @@ const segmentOptions = {
   },
 }
 const joinLocation = (p: Record<string, unknown>) => ({ ...p, location: Array.isArray(p.location) ? (p.location as string[]).join(SEP) : p.location })
+// Total jam yang tampil di form adalah hasil hitung jam lama. Bila jam Start/Stop diubah (atau Stop dikosongkan) dan
+// total tidak diedit tangan, total tidak dikirim supaya server menghitung ulang (kosong bila Stop belum ada).
+const timePairs = [
+  ['rain_start', 'rain_stop', 'rain_hours', 'rain_start_at', 'rain_stop_at'],
+  ['wait_slippery_start', 'wait_slippery_stop', 'wait_slippery_hours', 'wait_slippery_start_at', 'wait_slippery_stop_at'],
+  ['slippery_start', 'slippery_stop', 'slippery_hours', 'slippery_start_at', 'slippery_stop_at'],
+] as const
+const dropStaleHours = (row: RainSlipperyLog, p: Record<string, unknown>) => {
+  const out = { ...p }
+  for (const [start, stop, hours, startAt, stopAt] of timePairs) {
+    const timesChanged = (p[start] ?? undefined) !== hhmm(row[startAt]) || (p[stop] ?? undefined) !== hhmm(row[stopAt])
+    const hoursEdited = (p[hours] ?? null) !== (row[hours] ?? null)
+    if (timesChanged && !hoursEdited) delete out[hours]
+  }
+  return out
+}
+
+const whenEditing =(_values: Record<string, unknown>, mode: 'create' | 'edit') => mode === 'edit'
+
 const rainSlipperyConfig: CrudConfig<RainSlipperyLog> = {
   title: 'Rain & Slippery',
+  subtitle: 'Saat hujan / licin mulai, Tambah data dengan jam Start saja. Setelah selesai, Edit baris itu untuk mengisi Stop dan Rain Fall.',
   resource: 'daily',
   rowKey: 'id',
   queryKey: 'rain-slippery-logs',
@@ -49,16 +69,17 @@ const rainSlipperyConfig: CrudConfig<RainSlipperyLog> = {
     fields: [
       ...dateShiftUnitFields.slice(0, 2),
       { name: 'location', label: 'Location (Segment)', type: 'multiSelect', options: segmentOptions, placeholder: 'Pilih satu atau lebih segment' },
+      // Saat kejadian mulai (Tambah) cukup isi jam Start. Stop, total jam, dan Rain Fall diisi belakangan lewat Edit.
       { name: 'rain_start', label: 'Start Rain', type: 'time' },
-      { name: 'rain_stop', label: 'Stop Rain', type: 'time' },
-      { name: 'rain_hours', label: 'Total Rain', type: 'number', unit: 'jam', min: 0, max: 24, help: 'Kosong = dihitung dari jam' },
+      { name: 'rain_stop', label: 'Stop Rain', type: 'time', visible: whenEditing, help: 'Isi saat hujan berhenti' },
+      { name: 'rain_hours', label: 'Total Rain', type: 'number', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung dari jam' },
       { name: 'wait_slippery_start', label: 'Start Wait Slippery', type: 'time' },
-      { name: 'wait_slippery_stop', label: 'Stop Wait Slippery', type: 'time' },
-      { name: 'wait_slippery_hours', label: 'Total Wait Slippery', type: 'number', unit: 'jam', min: 0, max: 24 },
+      { name: 'wait_slippery_stop', label: 'Stop Wait Slippery', type: 'time', visible: whenEditing, help: 'Isi saat tunggu licin selesai' },
+      { name: 'wait_slippery_hours', label: 'Total Wait Slippery', type: 'number', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung dari jam' },
       { name: 'slippery_start', label: 'Start Slippery', type: 'time' },
-      { name: 'slippery_stop', label: 'Stop Slippery', type: 'time' },
-      { name: 'slippery_hours', label: 'Total Slippery', type: 'number', unit: 'jam', min: 0, max: 24 },
-      { name: 'rainfall_mm', label: 'Rain Fall', type: 'number', unit: 'mm', min: 0 },
+      { name: 'slippery_stop', label: 'Stop Slippery', type: 'time', visible: whenEditing, help: 'Isi saat jalan tidak licin lagi' },
+      { name: 'slippery_hours', label: 'Total Slippery', type: 'number', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung dari jam' },
+      { name: 'rainfall_mm', label: 'Rain Fall', type: 'number', unit: 'mm', min: 0, visible: whenEditing, help: 'Isi setelah hujan berhenti' },
     ],
     toForm: (r) => ({
       ...dailyToForm(r),
@@ -72,7 +93,7 @@ const rainSlipperyConfig: CrudConfig<RainSlipperyLog> = {
     }),
     initial: (_c, f) => ({ operational_date: f.date, shift: f.shift }),
     create: (p, ctx) => rainSlipperyCrud.create(joinLocation(p), ctx),
-    update: (row, p) => rainSlipperyCrud.update(row, joinLocation(p)),
+    update: (row, p) => rainSlipperyCrud.update(row, dropStaleHours(row, joinLocation(p))),
   },
   remove: { action: rainSlipperyCrud.remove, label: (r) => `hujan & licin ${r.location ?? r.operational_date}` },
   importType: 'rain-slippery-logs',

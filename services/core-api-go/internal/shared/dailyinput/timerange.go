@@ -11,7 +11,11 @@ import (
 )
 
 // RangeCols = nama isian untuk pesan kesalahan sebuah pasangan jam mulai/selesai + total jam.
-type RangeCols struct{ Start, End, Hours string }
+// OpenEnd = kejadian boleh dicatat saat MULAI saja (jam selesai diisi nanti, mis. hujan yang belum berhenti).
+type RangeCols struct {
+	Start, End, Hours string
+	OpenEnd           bool
+}
 
 // Range memeriksa SATU pasangan jam mulai/selesai beserta total jamnya (aturan sama dengan Status Breakdown):
 //   - jam mulai dan selesai diisi bersamaan atau dikosongkan bersamaan
@@ -35,8 +39,15 @@ func (pd *ProjectData) Range(sh shiftdomain.Shift, date string, dateOK bool, sta
 		return nil, nil, hours
 	}
 	filled := func(p *string) bool { return p != nil && strings.TrimSpace(*p) != "" }
+	if c.OpenEnd && filled(startIn) && !filled(endIn) { // baru mulai: jam selesai menyusul, belum ada total jam
+		return pd.ClockAt(sh, date, startIn, c.Start, errs), nil, nil
+	}
 	if filled(startIn) != filled(endIn) {
-		*errs = append(*errs, RowIssue{Column: c.Start, Message: c.Start + " dan " + c.End + " harus diisi bersamaan"})
+		msg := c.Start + " dan " + c.End + " harus diisi bersamaan"
+		if c.OpenEnd {
+			msg = c.Start + " wajib diisi bila " + c.End + " diisi"
+		}
+		*errs = append(*errs, RowIssue{Column: c.Start, Message: msg})
 		return nil, nil, hours
 	}
 	start = pd.ClockAt(sh, date, startIn, c.Start, errs)
