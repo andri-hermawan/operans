@@ -4,6 +4,7 @@ import { getZones } from '@/services/api/zone.api'
 import type { CrudConfig } from '@/types/crud.types'
 import type { RainSlipperyLog } from '@/types/daily.types'
 import { hhmm } from '@/utils/time'
+import { LOCATION_SEP } from '@/utils/weather'
 import CrudPage from '@/components/crud/CrudPage'
 import { dailyCrud, dailyDefaults, dailyFilters, dailyToForm, dateShiftUnitFields } from '@/components/crud/dailyConfig'
 import { col } from '@/components/table/columns'
@@ -11,7 +12,7 @@ import { col } from '@/components/table/columns'
 const rainSlipperyCrud = dailyCrud(rainSlipperyApi)
 
 // Location = satu atau lebih segment (nama area peta) yang dipilih; disimpan sebagai teks dipisah koma.
-const SEP = ', '
+const SEP = LOCATION_SEP
 const segmentOptions = {
   key: 'zone-segments',
   load: async (pid: string) => {
@@ -70,16 +71,17 @@ const rainSlipperyConfig: CrudConfig<RainSlipperyLog> = {
       ...dateShiftUnitFields.slice(0, 2),
       { name: 'location', label: 'Location (Segment)', type: 'multiSelect', options: segmentOptions, placeholder: 'Pilih satu atau lebih segment' },
       // Saat kejadian mulai (Tambah) cukup isi jam Start. Stop, total jam, dan Rain Fall diisi belakangan lewat Edit.
-      { name: 'rain_start', label: 'Start Rain', type: 'time' },
-      { name: 'rain_stop', label: 'Stop Rain', type: 'time', visible: whenEditing, help: 'Isi saat hujan berhenti' },
-      { name: 'rain_hours', label: 'Total Rain', type: 'number', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung dari jam' },
-      { name: 'wait_slippery_start', label: 'Start Wait Slippery', type: 'time' },
-      { name: 'wait_slippery_stop', label: 'Stop Wait Slippery', type: 'time', visible: whenEditing, help: 'Isi saat tunggu licin selesai' },
-      { name: 'wait_slippery_hours', label: 'Total Wait Slippery', type: 'number', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung dari jam' },
-      { name: 'slippery_start', label: 'Start Slippery', type: 'time' },
-      { name: 'slippery_stop', label: 'Stop Slippery', type: 'time', visible: whenEditing, help: 'Isi saat jalan tidak licin lagi' },
-      { name: 'slippery_hours', label: 'Total Slippery', type: 'number', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung dari jam' },
-      { name: 'rainfall_mm', label: 'Rain Fall', type: 'number', unit: 'mm', min: 0, visible: whenEditing, help: 'Isi setelah hujan berhenti' },
+      // span 'third': Start · Stop · Total berada dalam satu baris.
+      { name: 'rain_start', label: 'Start Rain', type: 'time', span: 'third' },
+      { name: 'rain_stop', label: 'Stop Rain', type: 'time', span: 'third', visible: whenEditing, help: 'Isi saat hujan berhenti' },
+      { name: 'rain_hours', label: 'Total Rain', type: 'number', span: 'third', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung otomatis' },
+      { name: 'wait_slippery_start', label: 'Start Wait Slippery', type: 'time', span: 'third' },
+      { name: 'wait_slippery_stop', label: 'Stop Wait Slippery', type: 'time', span: 'third', visible: whenEditing, help: 'Isi saat tunggu licin selesai' },
+      { name: 'wait_slippery_hours', label: 'Total Wait Slippery', type: 'number', span: 'third', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung otomatis' },
+      { name: 'slippery_start', label: 'Start Slippery', type: 'time', span: 'third' },
+      { name: 'slippery_stop', label: 'Stop Slippery', type: 'time', span: 'third', visible: whenEditing, help: 'Isi saat jalan tidak licin lagi' },
+      { name: 'slippery_hours', label: 'Total Slippery', type: 'number', span: 'third', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung otomatis' },
+      { name: 'rainfall_mm', label: 'Rain Fall', type: 'number', span: 'third', unit: 'mm', min: 0, visible: whenEditing, help: 'Isi setelah hujan berhenti' },
     ],
     toForm: (r) => ({
       ...dailyToForm(r),

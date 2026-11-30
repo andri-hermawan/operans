@@ -47,7 +47,12 @@ export const fuelFillingApi = {
 }
 export const ritaseApi = dailyApi<Ritase>('/api/v1/ritases')
 export const workHourApi = dailyApi<WorkHourNotification>('/api/v1/work-hour-notifications')
-export const rainSlipperyApi = dailyApi<RainSlipperyLog>('/api/v1/rain-slippery-logs')
+export const rainSlipperyApi = {
+  ...dailyApi<RainSlipperyLog>('/api/v1/rain-slippery-logs'),
+  /** Kejadian yang belum diberi jam Stop (peta Live Tracking). Dibaca semua role project. */
+  active: async (projectId: string) =>
+    (await core.get<ListResponse<RainSlipperyLog>>('/api/v1/rain-slippery-logs/active', { params: { project_id: projectId } })).data,
+}
 
 const stock = dailyApi<StockEmplacement>('/api/v1/stock-emplacements')
 /** Stok cargo: satu tanggal operasional, tanpa shift. */

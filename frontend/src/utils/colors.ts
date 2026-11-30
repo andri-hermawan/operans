@@ -60,6 +60,13 @@ export const alertTypeLabel: Record<string, string> = {
   fuel_decrease_engine_off: 'Fuel Decrease Engine Off',
 }
 
+/** Kejadian hujan / jalan licin yang sedang berlangsung di peta (kode baku: rain | wait_slippery | slippery). */
+export const weatherColor: Record<string, string> = {
+  rain: '#2563eb',
+  wait_slippery: '#d97706',
+  slippery: '#dc2626',
+}
+
 /** Pita kecepatan (speed heatmap) — batas atas inklusif, sama dengan sistem lama. */
 export const speedBands: { max: number; color: string; label: string }[] = [
   { max: 10, color: '#111827', label: '0–10' },

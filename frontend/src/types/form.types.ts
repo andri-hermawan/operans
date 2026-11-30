@@ -35,8 +35,8 @@ export interface FieldDef {
   unit?: string
   min?: number
   max?: number
-  /** Lebar: 'full' = satu baris penuh. */
-  span?: 'half' | 'full'
+  /** Lebar: 'full' = satu baris penuh, 'half' = setengah (bawaan), 'third' = sepertiga (tiga isian satu baris, mis. Start · Stop · Total). */
+  span?: 'half' | 'full' | 'third'
   /** Tampil hanya bila kondisi terpenuhi (nilai form saat ini, mode tambah/ubah). */
   visible?: (values: Record<string, unknown>, mode: 'create' | 'edit') => boolean
   disabled?: (values: Record<string, unknown>, mode: 'create' | 'edit') => boolean

@@ -18,6 +18,7 @@ func New(svc *service.Service) *Handler { return &Handler{svc: svc} }
 // Impor Excel (/imports/rain-slippery-logs) ada di fitur importexcel.
 func (h *Handler) Register(api *gin.RouterGroup) {
 	api.GET("/rain-slippery-logs", h.List)
+	api.GET("/rain-slippery-logs/active", h.Active)
 	api.POST("/rain-slippery-logs", h.Set)
 	api.PATCH("/rain-slippery-logs/:id", h.Update)
 	api.DELETE("/rain-slippery-logs/:id", h.Delete)
@@ -30,6 +31,20 @@ func (h *Handler) List(c *gin.Context) {
 		return
 	}
 	list, err := h.svc.List(c.Request.Context(), response.ActorFrom(c), f)
+	if response.WriteError(c, err) {
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"data": list, "count": len(list)})
+}
+
+// GET /api/v1/rain-slippery-logs/active?project_id= — kejadian yang belum diberi jam Stop (peta Live Tracking).
+// Tidak dijaga halaman Record/Upload (lihat pagerule.KeysFor): semua role project boleh melihatnya.
+func (h *Handler) Active(c *gin.Context) {
+	f, ok := response.DailyFilter(c)
+	if !ok {
+		return
+	}
+	list, err := h.svc.Active(c.Request.Context(), response.ActorFrom(c), f)
 	if response.WriteError(c, err) {
 		return
 	}

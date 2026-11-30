@@ -74,6 +74,75 @@
   font-size: 11px;
 }
 
+/* Hujan / jalan licin yang sedang berlangsung (WeatherLayer): area berdenyut + garis tepi bergerak, ikon kecil di tengah */
+.weatherRain,
+.weatherWait,
+.weatherSlippery {
+  stroke-dasharray: 10 8;
+  animation: weatherPulse 1.6s ease-in-out infinite, weatherMarch 1.2s linear infinite;
+}
+
+.weatherSlippery {
+  animation-duration: 1s, 0.8s; /* licin = paling berbahaya, berdenyut lebih cepat */
+}
+
+@keyframes weatherPulse {
+  50% {
+    fill-opacity: 0.1;
+  }
+}
+
+@keyframes weatherMarch {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+.weatherIconWrap {
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+
+.weatherIcons {
+  display: flex;
+  gap: 2px;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  font-size: 18px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+}
+
+.weatherIcon {
+  display: inline-block;
+  animation: weatherBob 1.4s ease-in-out infinite;
+}
+
+.weatherIcon:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.weatherIcon:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+@keyframes weatherBob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* pengguna yang meminta layar tenang: tetap berwarna, tanpa gerakan */
+@media (prefers-reduced-motion: reduce) {
+  .weatherRain,
+  .weatherWait,
+  .weatherSlippery,
+  .weatherIcon {
+    animation: none;
+  }
+}
+
 .legend {
   position: absolute;
   left: 10px;

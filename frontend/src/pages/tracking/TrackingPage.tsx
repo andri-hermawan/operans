@@ -12,13 +12,17 @@ import { useLiveStates } from '@/hooks/useLiveStates'
 import { useShifts } from '@/hooks/useShifts'
 import { useSlotFilters } from '@/hooks/useSlotFilters'
 import { useActivity } from '@/hooks/useTelemetry'
+import { useWeatherAreas } from '@/hooks/useWeatherAreas'
 import { useZones } from '@/hooks/useZones'
+import { weatherColor } from '@/utils/colors'
 import { formatPlainDate } from '@/utils/format'
 import { withoutOutliers } from '@/utils/map'
+import { WEATHER_ICON, WEATHER_KINDS, WEATHER_LABEL } from '@/utils/weather'
 import BaseMap, { FlyTo } from '@/components/map/BaseMap'
 import { unitIcon } from '@/components/map/icons'
-import { FitTo, GoHome, UnitMarker, ZoneLayer } from '@/components/map/layers'
+import { FitTo, GoHome, Legend, UnitMarker, ZoneLayer } from '@/components/map/layers'
 import MapShell from '@/components/map/MapShell'
+import WeatherLayer from '@/components/map/WeatherLayer'
 import AssetList from '@/components/monitoring/AssetList'
 import AssetStatus from '@/components/monitoring/AssetStatus'
 import InfoRows from '@/components/monitoring/InfoRows'
@@ -34,6 +38,7 @@ export default function TrackingPage() {
   const status = useLiveSocket()
   const { data: states = [] } = useLiveStates()
   const { data: zones } = useZones()
+  const weather = useWeatherAreas()
   const { data: shifts = [] } = useShifts()
   const codeOf = useCodeOf()
   const typeOf = useTypeOf()
@@ -88,6 +93,12 @@ export default function TrackingPage() {
     }
     return [...m.values()].sort((a, b) => b.count - a.count)
   }, [alerts.data, codeOf])
+
+  // legenda hanya memuat jenis yang sedang berlangsung
+  const weatherLegend = useMemo(() => {
+    const on = new Set([...weather.values()].flatMap((a) => a.kinds))
+    return WEATHER_KINDS.filter((k) => on.has(k)).map((k) => ({ color: weatherColor[k], label: `${WEATHER_ICON[k]} ${WEATHER_LABEL[k]}` }))
+  }, [weather])
 
   const shiftName = shifts.find((s) => s.shift_code === values.shift)?.shift_name ?? '-'
 
@@ -145,6 +156,8 @@ export default function TrackingPage() {
         map={(open) => (
           <BaseMap resizeKey={open}>
             <ZoneLayer zones={zones} />
+            <WeatherLayer zones={zones} areas={weather} />
+            {weatherLegend.length > 0 && <Legend title="Rain & Slippery" items={weatherLegend} />}
             <FitTo points={fitPoints} area={zones} fitKey={fitPoints.length ? 'units' : 'area'} />
             {withPos.map((u) => (
               <UnitMarker

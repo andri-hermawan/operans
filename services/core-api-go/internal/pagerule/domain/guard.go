@@ -96,6 +96,9 @@ func KeysFor(path string) []string {
 		if seg[0] == "fuel-fillings" { // juga dibaca Report → Fuel Filling
 			return []string{"upload/fuel-filling", "report/report-fuel-filling"}
 		}
+		if seg[0] == "rain-slippery-logs" && len(seg) > 1 && seg[1] == "active" {
+			return nil // animasi hujan/licin di peta Live Tracking: dibaca semua role, bukan hanya pengguna halaman Upload
+		}
 		if k, ok := uploadPages[seg[0]]; ok {
 			return []string{k}
 		}

@@ -18,6 +18,7 @@ import (
 // Repository = kemampuan database yang dibutuhkan (dipenuhi *repository.Repository).
 type Repository interface {
 	List(ctx context.Context, f dailyinput.DailyFilter) ([]domain.RainSlipperyLog, error)
+	Active(ctx context.Context, f dailyinput.DailyFilter, days int) ([]domain.RainSlipperyLog, error)
 	Get(ctx context.Context, id int64) (*domain.RainSlipperyLog, error)
 	Upsert(ctx context.Context, t domain.RainSlipperyLog, by uuid.UUID) (int64, bool, error)
 	Update(ctx context.Context, t domain.RainSlipperyLog, by uuid.UUID) error
@@ -72,6 +73,18 @@ func (s *Service) List(ctx context.Context, a access.Actor, f dailyinput.DailyFi
 		return nil, err
 	}
 	return s.repo.List(ctx, f)
+}
+
+// ActiveDays = berapa hari tanggal operasional ke belakang yang masih dianggap "sedang berlangsung".
+const ActiveDays = 2
+
+// Active = kejadian hujan / licin yang belum diberi jam Stop (untuk animasi di peta Live Tracking).
+// Dibaca semua role project: isinya hanya nama area dan jam mulai, tanpa data sensitif.
+func (s *Service) Active(ctx context.Context, a access.Actor, f dailyinput.DailyFilter) ([]domain.RainSlipperyLog, error) {
+	if err := dailyinput.CheckFilter(a, &f); err != nil {
+		return nil, err
+	}
+	return s.repo.Active(ctx, f, ActiveDays)
 }
 
 // Set: tanggal + shift + lokasi sama → diperbarui.

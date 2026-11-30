@@ -84,6 +84,32 @@ func (r *Repository) List(ctx context.Context, f dailyinput.DailyFilter) ([]doma
 	return out, rows.Err()
 }
 
+// Active = baris yang masih ada kejadian berlangsung (jam Start terisi, Stop kosong) pada tanggal operasional
+// dalam `days` hari terakhir — Stop yang terlupa tidak membuat peta menyala selamanya.
+func (r *Repository) Active(ctx context.Context, f dailyinput.DailyFilter, days int) ([]domain.RainSlipperyLog, error) {
+	rows, err := r.pool.Query(ctx, selectSQL+`
+		 WHERE ($1::uuid IS NULL OR t.project_id = $1)
+		   AND t.operational_date >= current_date - $2::int
+		   AND ((t.rain_start_at IS NOT NULL AND t.rain_stop_at IS NULL)
+		     OR (t.wait_slippery_start_at IS NOT NULL AND t.wait_slippery_stop_at IS NULL)
+		     OR (t.slippery_start_at IS NOT NULL AND t.slippery_stop_at IS NULL))
+		 ORDER BY t.operational_date DESC, s.sequence, t.location
+		 LIMIT 500`, f.ProjectID, days)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.RainSlipperyLog{}
+	for rows.Next() {
+		t, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *t)
+	}
+	return out, rows.Err()
+}
+
 func (r *Repository) Get(ctx context.Context, id int64) (*domain.RainSlipperyLog, error) {
 	return scan(r.pool.QueryRow(ctx, selectSQL+` WHERE t.id = $1`, id))
 }

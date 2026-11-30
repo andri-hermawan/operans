@@ -61,8 +61,9 @@ export default function FormFields({ fields, mode }: { fields: FieldDef[]; mode:
         .filter((f) => (!f.roles || (!!role && f.roles.includes(role))) && (!f.visible || f.visible(values, mode)))
         .map((f) => {
           const rules: Rule[] = [...(f.required ? [{ required: true, message: `${f.label} wajib diisi` }] : []), ...(f.type === 'email' ? [{ type: 'email' as const, message: 'Format email tidak valid' }] : []), ...(f.rules ?? [])]
+          const md = f.span === 'full' || f.type === 'textarea' || f.type === 'multiSelect' ? 24 : f.span === 'third' ? 8 : 12
           return (
-            <Col key={f.name} xs={24} md={f.span === 'full' || f.type === 'textarea' || f.type === 'multiSelect' ? 24 : 12}>
+            <Col key={f.name} xs={24} md={md}>
               <Form.Item name={f.name} label={f.label} rules={rules} help={f.help} valuePropName={f.type === 'switch' ? 'checked' : 'value'}>
                 <Control f={f} disabled={!!f.disabled?.(values, mode)} />
               </Form.Item>
