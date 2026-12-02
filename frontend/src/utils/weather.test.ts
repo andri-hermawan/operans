@@ -35,6 +35,11 @@ describe('activeWeatherAreas', () => {
     expect(a.get('Segment A')?.kinds).toEqual(['slippery', 'rain'])
   })
 
+  it('Wait Slippery tidak diinput lagi, jadi tidak dianimasikan', () => {
+    const a = activeWeatherAreas([row({ location: 'Segment A', wait_slippery_start_at: '2026-11-30T01:00:00Z' })])
+    expect(a.size).toBe(0)
+  })
+
   it('jam Start paling awal dipakai bila ada beberapa baris', () => {
     const a = activeWeatherAreas([
       row({ id: 1, location: 'Segment A', rain_start_at: '2026-11-30T03:00:00Z' }),

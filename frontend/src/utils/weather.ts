@@ -5,8 +5,11 @@ import { hhmm } from './time'
 
 export type WeatherKind = 'rain' | 'wait_slippery' | 'slippery'
 
-/** Urutan tampil: yang paling berbahaya lebih dulu (menentukan warna area bila ada beberapa kejadian sekaligus). */
-export const WEATHER_KINDS: readonly WeatherKind[] = ['slippery', 'wait_slippery', 'rain']
+/**
+ * Jenis yang ditampilkan di peta, urut dari yang paling berbahaya (menentukan warna area bila ada beberapa kejadian).
+ * wait_slippery tidak diinput lagi di form, jadi tidak dianimasikan (kejadiannya tidak akan bisa diberi Stop).
+ */
+export const WEATHER_KINDS: readonly WeatherKind[] = ['slippery', 'rain']
 
 export const WEATHER_LABEL: Record<WeatherKind, string> = { rain: 'Rain', wait_slippery: 'Wait Slippery', slippery: 'Slippery' }
 export const WEATHER_ICON: Record<WeatherKind, string> = { rain: '🌧️', wait_slippery: '⏳', slippery: '⚠️' }

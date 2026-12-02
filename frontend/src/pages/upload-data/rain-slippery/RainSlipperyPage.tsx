@@ -25,7 +25,6 @@ const joinLocation = (p: Record<string, unknown>) => ({ ...p, location: Array.is
 // total tidak diedit tangan, total tidak dikirim supaya server menghitung ulang (kosong bila Stop belum ada).
 const timePairs = [
   ['rain_start', 'rain_stop', 'rain_hours', 'rain_start_at', 'rain_stop_at'],
-  ['wait_slippery_start', 'wait_slippery_stop', 'wait_slippery_hours', 'wait_slippery_start_at', 'wait_slippery_stop_at'],
   ['slippery_start', 'slippery_stop', 'slippery_hours', 'slippery_start_at', 'slippery_stop_at'],
 ] as const
 const dropStaleHours = (row: RainSlipperyLog, p: Record<string, unknown>) => {
@@ -57,9 +56,7 @@ const rainSlipperyConfig: CrudConfig<RainSlipperyLog> = {
     col.clock('rain_start_at', 'Start Rain'),
     col.clock('rain_stop_at', 'Stop Rain'),
     col.number('rain_hours', 'Total Rain', 2),
-    col.clock('wait_slippery_start_at', 'Start Wait Slippery', { mobile: 'hide' }),
-    col.clock('wait_slippery_stop_at', 'Stop Wait Slippery', { mobile: 'hide' }),
-    col.number('wait_slippery_hours', 'Total Wait Slippery', 2, { mobile: 'hide' }),
+    // Wait Slippery tidak ditampilkan & tidak diinput lagi (kolom database dan API tetap ada, datanya tidak dihapus).
     col.clock('slippery_start_at', 'Start Slippery', { mobile: 'hide' }),
     col.clock('slippery_stop_at', 'Stop Slippery', { mobile: 'hide' }),
     col.number('slippery_hours', 'Total Slippery', 2),
@@ -75,9 +72,6 @@ const rainSlipperyConfig: CrudConfig<RainSlipperyLog> = {
       { name: 'rain_start', label: 'Start Rain', type: 'time', span: 'third' },
       { name: 'rain_stop', label: 'Stop Rain', type: 'time', span: 'third', visible: whenEditing, help: 'Isi saat hujan berhenti' },
       { name: 'rain_hours', label: 'Total Rain', type: 'number', span: 'third', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung otomatis' },
-      { name: 'wait_slippery_start', label: 'Start Wait Slippery', type: 'time', span: 'third' },
-      { name: 'wait_slippery_stop', label: 'Stop Wait Slippery', type: 'time', span: 'third', visible: whenEditing, help: 'Isi saat tunggu licin selesai' },
-      { name: 'wait_slippery_hours', label: 'Total Wait Slippery', type: 'number', span: 'third', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung otomatis' },
       { name: 'slippery_start', label: 'Start Slippery', type: 'time', span: 'third' },
       { name: 'slippery_stop', label: 'Stop Slippery', type: 'time', span: 'third', visible: whenEditing, help: 'Isi saat jalan tidak licin lagi' },
       { name: 'slippery_hours', label: 'Total Slippery', type: 'number', span: 'third', unit: 'jam', min: 0, max: 24, visible: whenEditing, help: 'Kosong = dihitung otomatis' },
@@ -88,8 +82,6 @@ const rainSlipperyConfig: CrudConfig<RainSlipperyLog> = {
       location: r.location ? r.location.split(SEP) : [],
       rain_start: hhmm(r.rain_start_at),
       rain_stop: hhmm(r.rain_stop_at),
-      wait_slippery_start: hhmm(r.wait_slippery_start_at),
-      wait_slippery_stop: hhmm(r.wait_slippery_stop_at),
       slippery_start: hhmm(r.slippery_start_at),
       slippery_stop: hhmm(r.slippery_stop_at),
     }),
