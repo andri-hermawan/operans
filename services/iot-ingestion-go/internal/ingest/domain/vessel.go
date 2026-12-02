@@ -90,7 +90,9 @@ const CategoryStockROM = "Stock ROM"
 //   - unit berada di Stock ROM dan belum membawa muatan → nama zona itu (status loaded sering baru terbaca setelah unit
 //     keluar dari Stock ROM, jadi nama harus dicatat selagi unit di dalamnya)
 //   - sedang membawa muatan → tetap (melewati Stock ROM lain tidak mengubahnya)
-//   - kembali empty sesudah loaded → dikosongkan
+//   - kembali empty → TIDAK dikosongkan: sensor muatan sering berkedip loaded/empty (bisa dalam hitungan detik), dan
+//     nama harus masih ada saat loaded lagi. Nama lama hanya tidak ditampilkan saat empty, dan diganti ketika unit
+//     masuk Stock ROM berikutnya (setiap siklus angkut selalu diawali dari Stock ROM).
 //
 // Tanpa posisi, nilai lama dibawa. Wajib dipanggil SETELAH status muatan event terisi.
 func nextLoadSource(prev *LiveState, e *Event) *string {
@@ -102,9 +104,6 @@ func nextLoadSource(prev *LiveState, e *Event) *string {
 	if prev != nil {
 		source = prev.LoadSource
 		prevLoaded = prev.VesselStatus != nil && *prev.VesselStatus == VesselLoaded
-	}
-	if prevLoaded && e.VesselStatus != nil && *e.VesselStatus == VesselEmpty {
-		source = nil
 	}
 	if !prevLoaded && e.LocationCategory != nil && *e.LocationCategory == CategoryStockROM && e.SegmentName != nil {
 		name := *e.SegmentName

@@ -29,11 +29,24 @@ func TestLoadSourceRecordedInStockROMThenKeptWhileLoaded(t *testing.T) {
 	}
 }
 
-func TestLoadSourceClearedWhenBackToEmpty(t *testing.T) {
+func TestLoadSourceSurvivesLoadedEmptyFlicker(t *testing.T) {
+	// loaded → empty (berkedip) → loaded: nama tidak boleh hilang
 	prev := &LiveState{VesselStatus: strp(VesselLoaded), LoadSource: strp("Stock ROM DBU")}
-	e := &Event{Derived: Derived{VesselStatus: strp(VesselEmpty)}}
-	if got := nextLoadSource(prev, e); got != nil {
-		t.Fatalf("setelah kembali empty harus kosong, got %v", *got)
+	flicker := &Event{Derived: Derived{VesselStatus: strp(VesselEmpty)}}
+	src := nextLoadSource(prev, flicker)
+	if src == nil || *src != "Stock ROM DBU" {
+		t.Fatalf("saat berkedip ke empty nama harus tetap, got %v", src)
+	}
+	back := &Event{Derived: Derived{VesselStatus: strp(VesselLoaded)}}
+	if got := nextLoadSource(&LiveState{VesselStatus: strp(VesselEmpty), LoadSource: src}, back); got == nil || *got != "Stock ROM DBU" {
+		t.Fatalf("setelah loaded lagi nama harus masih ada, got %v", got)
+	}
+}
+
+func TestLoadSourceReplacedByNextStockROM(t *testing.T) {
+	prev := &LiveState{VesselStatus: strp(VesselEmpty), LoadSource: strp("Stock ROM DBU")}
+	if got := nextLoadSource(prev, stockROM("Stock ROM UN")); *got != "Stock ROM UN" {
+		t.Fatalf("masuk Stock ROM baru harus mengganti, got %v", *got)
 	}
 }
 
