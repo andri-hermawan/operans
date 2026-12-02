@@ -107,6 +107,9 @@ type Derived struct {
 	LastInsideFID          *int32  `json:"-"`
 	LastInsideVesselStatus *string `json:"-"`
 
+	// Nama Stock ROM tempat unit menerima muatan (hanya berarti saat VesselStatus = loaded); disimpan di live state
+	LoadSource *string `json:"-"`
+
 	// Keadaan pendeteksi kejadian SETELAH data ini (Fase C3/C4); nil = tidak berubah (data terlambat)
 	Tracker    *Tracker `json:"-"`
 	AlertCount *int     `json:"-"` // jumlah alert unit pada tanggal operasional + shift ini (C4)

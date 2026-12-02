@@ -15,6 +15,7 @@ export default function InfoRows({ title, d }: { title: ReactNode; d: InfoData }
     ['Operator', d.operator],
     ['Status', d.status ? <StatusTag value={d.status} colors={equipmentStatusColor} labels={equipmentStatusLabel} /> : undefined],
     ['Muatan', d.vessel ? <StatusTag value={d.vessel} colors={vesselStatusColor} labels={vesselStatusLabel} /> : undefined],
+    ['Dari', d.vessel === 'loaded' ? (d.loadSource ?? undefined) : undefined], // asal muatan; unit kosong tidak menampilkannya
     ['Mesin', d.engine == null ? undefined : d.engine ? 'ON' : 'OFF'],
     ['Speed', d.speed == null ? undefined : formatUnit(d.speed, 'km/h')],
     ['Fuel', d.fuelLiter == null ? undefined : `${formatNumber(d.fuelLiter, 1)} L · ${formatPercent(d.fuelPercent)}`],

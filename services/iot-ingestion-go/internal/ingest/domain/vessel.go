@@ -79,6 +79,41 @@ func operationOf(e *Event) string {
 // Tanpa posisi (zona tidak diketahui) → status & acuan dibawa dari kondisi sebelumnya; unit yang belum punya
 // kondisi sebelumnya dianggap di luar zona (fid 0) sehingga hasilnya tetap terisi (empty / unknown), seperti sistem lama.
 func ApplyVessel(prev *LiveState, e *Event) {
+	applyVesselStatus(prev, e)
+	e.LoadSource = nextLoadSource(prev, e)
+}
+
+// CategoryStockROM = kategori zona tempat unit menerima muatan (geo.zones.category).
+const CategoryStockROM = "Stock ROM"
+
+// nextLoadSource = nama Stock ROM tempat unit menerima muatan.
+//   - unit berada di Stock ROM dan belum membawa muatan → nama zona itu (status loaded sering baru terbaca setelah unit
+//     keluar dari Stock ROM, jadi nama harus dicatat selagi unit di dalamnya)
+//   - sedang membawa muatan → tetap (melewati Stock ROM lain tidak mengubahnya)
+//   - kembali empty sesudah loaded → dikosongkan
+//
+// Tanpa posisi, nilai lama dibawa. Wajib dipanggil SETELAH status muatan event terisi.
+func nextLoadSource(prev *LiveState, e *Event) *string {
+	if !hasVesselLogic(e) {
+		return nil
+	}
+	var source *string
+	prevLoaded := false
+	if prev != nil {
+		source = prev.LoadSource
+		prevLoaded = prev.VesselStatus != nil && *prev.VesselStatus == VesselLoaded
+	}
+	if prevLoaded && e.VesselStatus != nil && *e.VesselStatus == VesselEmpty {
+		source = nil
+	}
+	if !prevLoaded && e.LocationCategory != nil && *e.LocationCategory == CategoryStockROM && e.SegmentName != nil {
+		name := *e.SegmentName
+		source = &name
+	}
+	return source
+}
+
+func applyVesselStatus(prev *LiveState, e *Event) {
 	if !hasVesselLogic(e) {
 		e.VesselStatus, e.LastInsideFID, e.LastInsideVesselStatus = NonDumpVessel(e), nil, nil
 		return

@@ -171,7 +171,7 @@ export default function TrackingPage() {
                     title={u.code}
                     d={{
                       time: u.event_time, speed: u.speed_kph, fuelLiter: u.fuel_volume_liter, fuelPercent: u.fuel_percent, segment: u.segment_name,
-                      vessel: hasVessel(u.type) ? u.vessel_status : undefined, engine: u.is_engine_on, operator: u.operator_name, lat: u.latitude, lon: u.longitude,
+                      vessel: hasVessel(u.type) ? u.vessel_status : undefined, loadSource: u.load_source, engine: u.is_engine_on, operator: u.operator_name, lat: u.latitude, lon: u.longitude,
                       extra: [
                         ...(u.alert_count ? [{ label: 'Alert shift', value: u.alert_count }] : []),
                         // deskripsi (mis. "AC HOT") hanya selama masih breakdown; sesudah ready baris ini hilang

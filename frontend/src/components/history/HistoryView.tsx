@@ -18,6 +18,7 @@ import { usePoints } from '@/hooks/useTelemetry'
 import { useZones } from '@/hooks/useZones'
 import { alertTypeLabel, brand, equipmentStatusColor } from '@/utils/colors'
 import { formatNumber, formatPercent, formatTime } from '@/utils/format'
+import { loadSources } from '@/utils/loadSource'
 import { toLocal } from '@/utils/time'
 import Chart from '@/components/chart/Chart'
 import HaulCycleSummary from '@/components/history/HaulCycleSummary'
@@ -88,6 +89,7 @@ export default function HistoryView({ mode }: { mode: HistoryMode }) {
   const alertAt = useMemo(() => new Map([...alertRows].map(([i, l]) => [i, l.map((a) => alertTypeLabel[a.alert_type] ?? a.alert_type)])), [alertRows])
 
   const cur: Point | undefined = rows[idx]
+  const sources = useMemo(() => loadSources(rows), [rows])
   const code = codeOf(slot.equipmentId)
   const type = typeOf(slot.equipmentId)
   const path = rows.map((p) => [p.latitude!, p.longitude!] as [number, number])
@@ -206,7 +208,7 @@ export default function HistoryView({ mode }: { mode: HistoryMode }) {
                 <UnitMarker
                   position={[cur.latitude!, cur.longitude!]}
                   icon={unitIcon({ code, type, status: cur.equipment_status, vessel: cur.vessel_status, heading: cur.heading_deg, alert: alertAt.has(idx), breakdown: !!cur.is_breakdown, selected: true, showLabel: true })}
-                  popup={<InfoRows title={code} d={{ time: cur.event_time, speed: cur.speed_kph, fuelLiter: cur.fuel_volume_liter, fuelPercent: cur.fuel_percent, segment: cur.segment_name, status: cur.equipment_status, vessel: hasVessel(type) ? cur.vessel_status : undefined, engine: cur.is_engine_on, operator: cur.operator_name, lat: cur.latitude, lon: cur.longitude }} />}
+                  popup={<InfoRows title={code} d={{ time: cur.event_time, speed: cur.speed_kph, fuelLiter: cur.fuel_volume_liter, fuelPercent: cur.fuel_percent, segment: cur.segment_name, status: cur.equipment_status, vessel: hasVessel(type) ? cur.vessel_status : undefined, loadSource: sources[idx], engine: cur.is_engine_on, operator: cur.operator_name, lat: cur.latitude, lon: cur.longitude }} />}
                 />
               )}
               {/* saat diputar peta mengikuti setiap titik; selain itu hanya saat titik dipilih */}

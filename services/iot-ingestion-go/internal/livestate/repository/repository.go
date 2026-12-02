@@ -28,7 +28,7 @@ const liveStateCols = `
     is_inside_geofence, geofence_fid, location_category, segment_name,
     fuel_level_raw, fuel_volume_liter, fuel_percent, fuel_delta_liter, fuel_temperature_c,
     operator_name, is_breakdown, breakdown_description, alert_count, updated_at,
-    zone_id, last_inside_fid, last_inside_vessel_status, tracker`
+    zone_id, last_inside_fid, last_inside_vessel_status, tracker, load_source`
 
 // LoadLiveStates membaca SEMUA kondisi terakhir (satu baris per equipment).
 // Dipanggil sekali saat layanan start untuk mengisi cache di memori.
@@ -50,7 +50,7 @@ func (r *Repository) LoadLiveStates(ctx context.Context) ([]domain.LiveState, er
 			&s.IsInsideGeofence, &s.GeofenceFID, &s.LocationCategory, &s.SegmentName,
 			&s.FuelLevelRaw, &s.FuelVolumeLiter, &s.FuelPercent, &s.FuelDeltaLiter, &s.FuelTemperatureC,
 			&s.OperatorName, &s.IsBreakdown, &s.BreakdownDescription, &s.AlertCount, &s.UpdatedAt,
-			&s.ZoneID, &s.LastInsideFID, &s.LastInsideVesselStatus, &s.Tracker,
+			&s.ZoneID, &s.LastInsideFID, &s.LastInsideVesselStatus, &s.Tracker, &s.LoadSource,
 		); err != nil {
 			return nil, err
 		}
@@ -70,7 +70,7 @@ INSERT INTO iot.equipment_live_states (
     is_inside_geofence, geofence_fid, location_category, segment_name,
     fuel_level_raw, fuel_volume_liter, fuel_percent, fuel_delta_liter, fuel_temperature_c,
     operator_name, is_breakdown, breakdown_description, alert_count, updated_at,
-    zone_id, last_inside_fid, last_inside_vessel_status, tracker
+    zone_id, last_inside_fid, last_inside_vessel_status, tracker, load_source
 ) VALUES (
     @equipment_id, @project_id, @device_id, @telemetry_event_id, @event_time, @received_at,
     @operational_date::text::date, @shift_code,
@@ -79,7 +79,7 @@ INSERT INTO iot.equipment_live_states (
     @is_inside_geofence, @geofence_fid, @location_category, @segment_name,
     @fuel_level_raw, @fuel_volume_liter, @fuel_percent, @fuel_delta_liter, @fuel_temperature_c,
     @operator_name, @is_breakdown, @breakdown_description, @alert_count, @updated_at,
-    @zone_id, @last_inside_fid, @last_inside_vessel_status, @tracker
+    @zone_id, @last_inside_fid, @last_inside_vessel_status, @tracker, @load_source
 )
 ON CONFLICT (equipment_id) DO UPDATE SET
     project_id = EXCLUDED.project_id, device_id = EXCLUDED.device_id,
@@ -98,7 +98,7 @@ ON CONFLICT (equipment_id) DO UPDATE SET
     breakdown_description = EXCLUDED.breakdown_description, alert_count = EXCLUDED.alert_count,
     updated_at = EXCLUDED.updated_at, zone_id = EXCLUDED.zone_id,
     last_inside_fid = EXCLUDED.last_inside_fid, last_inside_vessel_status = EXCLUDED.last_inside_vessel_status,
-    tracker = EXCLUDED.tracker
+    tracker = EXCLUDED.tracker, load_source = EXCLUDED.load_source
 WHERE iot.equipment_live_states.event_time <= EXCLUDED.event_time`
 
 // UpsertLiveState menyimpan kondisi terakhir satu equipment. Bila koneksi database putus di tengah jalan
@@ -119,7 +119,7 @@ func (r *Repository) UpsertLiveState(ctx context.Context, s domain.LiveState) er
 		"operator_name": s.OperatorName, "is_breakdown": s.IsBreakdown, "breakdown_description": s.BreakdownDescription,
 		"alert_count": s.AlertCount, "updated_at": s.UpdatedAt.UTC(),
 		"zone_id": s.ZoneID, "last_inside_fid": s.LastInsideFID, "last_inside_vessel_status": s.LastInsideVesselStatus,
-		"tracker": s.Tracker,
+		"tracker": s.Tracker, "load_source": s.LoadSource,
 	}
 	_, err := r.pool.Exec(ctx, upsertLiveStateSQL, args)
 	if err != nil && database.IsConnectionError(err) && ctx.Err() == nil {

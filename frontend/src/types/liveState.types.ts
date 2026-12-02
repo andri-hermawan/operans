@@ -16,6 +16,7 @@ export interface LiveState {
   is_engine_on: boolean | null
   equipment_status: string | null // running | idle | stop | offline
   vessel_status: string | null // empty | loaded | unknown
+  load_source?: string | null // Stock ROM tempat muatan diterima (berarti hanya saat loaded)
   gsm_signal_level: number | null
   mileage_m: number | null
   is_inside_geofence: boolean | null

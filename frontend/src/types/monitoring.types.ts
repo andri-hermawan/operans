@@ -9,6 +9,8 @@ export interface InfoData {
   segment?: string | null
   status?: string | null
   vessel?: string | null
+  /** Stock ROM tempat muatan diterima; hanya ditampilkan bila vessel = loaded. */
+  loadSource?: string | null
   engine?: boolean | null
   operator?: string | null
   lat?: number | null

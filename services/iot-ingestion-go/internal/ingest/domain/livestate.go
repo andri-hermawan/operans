@@ -43,6 +43,9 @@ type LiveState struct {
 	LastInsideFID          *int32  `json:"-"`
 	LastInsideVesselStatus *string `json:"-"`
 
+	// Stock ROM tempat unit menerima muatan; dikirim ke frontend, tetapi hanya ditampilkan saat vessel_status = loaded
+	LoadSource *string `json:"load_source"`
+
 	// Keadaan pendeteksi kejadian (internal, kolom tracker JSON)
 	Tracker Tracker `json:"-"`
 
@@ -103,6 +106,7 @@ func NextLiveState(prev *LiveState, owner Owner, e *Event, telemetryID int64, re
 	next.BreakdownDescription = e.BreakdownDescription
 	next.VesselStatus = e.VesselStatus // ApplyVessel sudah membawa nilai lama bila zona tidak diketahui
 	next.LastInsideFID, next.LastInsideVesselStatus = e.LastInsideFID, e.LastInsideVesselStatus
+	next.LoadSource = e.LoadSource // ApplyVessel sudah membawa nilai lama bila tidak berubah
 	if e.AlertCount != nil {
 		next.AlertCount = *e.AlertCount
 	}
