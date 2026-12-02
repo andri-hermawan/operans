@@ -1,3 +1,4 @@
+/* Popup titik / unit */
 .info {
   font-size: 12px;
   min-width: 210px;
@@ -14,11 +15,42 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  line-height: 1.7;
+  padding: 3px 0;
+  line-height: 1.5;
+  border-bottom: 1px solid #eef1f5; /* pembatas antar informasi */
+}
+
+.infoRow:last-of-type {
+  border-bottom: 0;
 }
 
 .infoRow > span:first-child {
   color: var(--operans-muted);
+}
+
+/* warna nilai */
+.toneDanger {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.toneWarn {
+  color: #d97706;
+  font-weight: 700;
+}
+
+.toneOk {
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.toneInfo {
+  color: #0b4f8c;
+  font-weight: 600;
+}
+
+.toneMuted {
+  color: #94a3b8;
 }
 
 .listHeader {

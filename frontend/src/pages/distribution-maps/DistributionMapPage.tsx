@@ -9,7 +9,7 @@ import { useLiveSocket } from '@/hooks/useLiveSocket'
 import { useSlotFilters } from '@/hooks/useSlotFilters'
 import { useZones } from '@/hooks/useZones'
 import { alertTypeColor, alertTypeLabel } from '@/utils/colors'
-import { formatDuration, minutesBetween } from '@/utils/format'
+import { formatDurationEn, minutesBetween } from '@/utils/format'
 import SlotFilters, { SlotSelect } from '@/components/filters/SlotFilters'
 import BaseMap, { FlyTo } from '@/components/map/BaseMap'
 import { Dot, FitTo, Legend, ZoneLayer } from '@/components/map/layers'
@@ -78,7 +78,7 @@ export default function DistributionMapPage() {
                     d={{
                       time: a.started_at, speed: a.speed_kph, fuelLiter: a.fuel_volume_liter, fuelPercent: a.fuel_percent, segment: a.segment_name,
                       vessel: hasVessel(typeOf(a.equipment_id)) ? a.vessel_status : undefined, lat: a.latitude, lon: a.longitude,
-                      extra: [{ label: 'Durasi', value: a.ended_at ? formatDuration(minutesBetween(a.started_at, a.ended_at)) : 'masih berlangsung' }],
+                      extra: [{ label: 'Duration', value: a.ended_at ? formatDurationEn(minutesBetween(a.started_at, a.ended_at)) : 'Ongoing' }],
                     }}
                   />
                 }

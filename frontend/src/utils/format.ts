@@ -45,6 +45,15 @@ export const formatDuration = (minutes: number | null | undefined): string => {
   return h ? `${h} jam${m ? ` ${m} menit` : ''}` : `${m} menit`
 }
 
+/** Durasi dalam menit → "1 h 5 min" / "45 min" / "30 sec" (versi Inggris, untuk tooltip). */
+export const formatDurationEn = (minutes: number | null | undefined): string => {
+  if (isBlank(minutes) || !Number.isFinite(minutes)) return EMPTY
+  if (minutes < 1) return `${Math.round(minutes * 60)} sec`
+  const h = Math.floor(minutes / 60)
+  const m = Math.round(minutes % 60)
+  return h ? `${h} h${m ? ` ${m} min` : ''}` : `${m} min`
+}
+
 /** Selisih menit antara dua waktu ISO (null bila salah satu kosong). */
 export const minutesBetween = (from?: string | null, to?: string | null): number | null =>
   from && to ? (new Date(to).getTime() - new Date(from).getTime()) / 60000 : null

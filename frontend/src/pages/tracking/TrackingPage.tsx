@@ -173,9 +173,9 @@ export default function TrackingPage() {
                       time: u.event_time, speed: u.speed_kph, fuelLiter: u.fuel_volume_liter, fuelPercent: u.fuel_percent, segment: u.segment_name,
                       vessel: hasVessel(u.type) ? u.vessel_status : undefined, loadSource: u.load_source, engine: u.is_engine_on, operator: u.operator_name, lat: u.latitude, lon: u.longitude,
                       extra: [
-                        ...(u.alert_count ? [{ label: 'Alert shift', value: u.alert_count }] : []),
+                        { label: 'Alert Count', value: u.alert_count, tone: u.alert_count > 0 ? 'danger' as const : 'muted' as const },
                         // deskripsi (mis. "AC HOT") hanya selama masih breakdown; sesudah ready baris ini hilang
-                        ...(u.is_breakdown && u.breakdown_description ? [{ label: 'Breakdown', value: u.breakdown_description }] : []),
+                        ...(u.is_breakdown && u.breakdown_description ? [{ label: 'Breakdown', value: u.breakdown_description, tone: 'danger' as const }] : []),
                       ],
                     }}
                   />

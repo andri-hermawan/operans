@@ -1,6 +1,9 @@
 // Data tampilan halaman pemantauan (popup titik/unit).
 import type { ReactNode } from 'react'
 
+/** Warna nilai di popup: danger = merah (perlu perhatian), warn = oranye, ok = hijau, info = biru, muted = abu. */
+export type InfoTone = 'danger' | 'warn' | 'ok' | 'info' | 'muted'
+
 export interface InfoData {
   time?: string | null
   speed?: number | null
@@ -15,7 +18,7 @@ export interface InfoData {
   operator?: string | null
   lat?: number | null
   lon?: number | null
-  extra?: { label: string; value: ReactNode }[]
+  extra?: { label: string; value: ReactNode; tone?: InfoTone }[]
 }
 
 /** Mode halaman riwayat: posisi atau BBM. */

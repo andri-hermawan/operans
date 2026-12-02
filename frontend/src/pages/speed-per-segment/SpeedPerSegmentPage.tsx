@@ -94,17 +94,17 @@ export default function SpeedPerSegmentPage() {
             {sel && (
               <Popup position={[sel.latitude, sel.longitude]} minWidth={230} eventHandlers={{ remove: () => setSelected(undefined) }}>
                 <InfoRows
-                  title="Kotak heatmap"
+                  title="Heatmap Cell"
                   d={{
                     speed: sel.avg_speed,
                     lat: sel.latitude,
                     lon: sel.longitude,
                     extra: [
-                      { label: 'Maks', value: `${formatNumber(sel.max_speed, 1)} km/h` },
-                      { label: 'Kosong', value: sel.avg_speed_empty == null ? '-' : `${formatNumber(sel.avg_speed_empty, 1)} km/h` },
-                      { label: 'Bermuatan', value: sel.avg_speed_loaded == null ? '-' : `${formatNumber(sel.avg_speed_loaded, 1)} km/h` },
-                      { label: 'Titik', value: formatNumber(sel.points) },
-                      { label: 'Unit', value: sel.units },
+                      { label: 'Max', value: `${formatNumber(sel.max_speed, 1)} km/h` },
+                      { label: 'Empty Avg', value: sel.avg_speed_empty == null ? '-' : `${formatNumber(sel.avg_speed_empty, 1)} km/h` },
+                      { label: 'Loaded Avg', value: sel.avg_speed_loaded == null ? '-' : `${formatNumber(sel.avg_speed_loaded, 1)} km/h` },
+                      { label: 'Points', value: formatNumber(sel.points) },
+                      { label: 'Units', value: sel.units },
                     ],
                   }}
                 />
