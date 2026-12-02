@@ -1,6 +1,6 @@
 // Lonceng notifikasi alert di header. Alert masuk langsung dari WebSocket; membuka lonceng menampilkan semua alert yang
 // belum dibaca, dan menutup laci (tombol X) MENGHAPUS seluruh daftar — yang muncul berikutnya hanya alert baru.
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Badge, Button, Drawer, Empty, Spin, Typography } from 'antd'
 import { Bell } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -42,6 +42,28 @@ export default function AlertBell() {
     navigate(`/alert?from=${date}&to=${date}`)
   }
 
+  // `alerts` sudah terurut dari yang terbaru; membaginya menjadi dua kelompok tidak mengubah urutan itu
+  const { fuel, other } = useMemo(() => {
+    const isFuel = (a: BellAlert) => a.alert_type.startsWith('fuel_decrease')
+    return { fuel: alerts.filter(isFuel), other: alerts.filter((a) => !isFuel(a)) }
+  }, [alerts])
+
+  const renderItem = (a: BellAlert) => (
+    <button key={a.id} type="button" className={styles.alertItem} onClick={() => goHistory(a)}>
+      <div className={styles.alertRow}>
+        <AlertTypeTag type={a.alert_type} />
+        <span className={styles.alertMuted}>{formatRelative(a.started_at)}</span>
+      </div>
+      <div className={styles.alertRow}>
+        <span style={{ fontSize: 13 }}>
+          <b>{a.code}</b>
+          {a.segment_name && <span className={styles.alertMuted}> · {a.segment_name}</span>}
+        </span>
+        <span className={styles.alertMuted}>{detailOf(a)}</span>
+      </div>
+    </button>
+  )
+
   return (
     <>
       <Badge count={unread} size="small" overflowCount={99}>
@@ -78,21 +100,21 @@ export default function AlertBell() {
         ) : alerts.length === 0 ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Tidak ada notifikasi" style={{ padding: 48 }} />
         ) : (
-          alerts.map((a) => (
-            <button key={a.id} type="button" className={styles.alertItem} onClick={() => goHistory(a)}>
-              <div className={styles.alertRow}>
-                <AlertTypeTag type={a.alert_type} />
-                <span className={styles.alertMuted}>{formatRelative(a.started_at)}</span>
-              </div>
-              <div className={styles.alertRow}>
-                <span style={{ fontSize: 13 }}>
-                  <b>{a.code}</b>
-                  {a.segment_name && <span className={styles.alertMuted}> · {a.segment_name}</span>}
-                </span>
-                <span className={styles.alertMuted}>{detailOf(a)}</span>
-              </div>
-            </button>
-          ))
+          <>
+            {/* Fuel Decrease (Engine On / Off) selalu di atas dan dipisah dari alert lain; di dalam tiap bagian, yang terbaru di atas */}
+            {fuel.length > 0 && (
+              <>
+                <div className={`${styles.alertSection} ${styles.alertSectionFuel}`}>Fuel Decrease ({fuel.length})</div>
+                {fuel.map(renderItem)}
+              </>
+            )}
+            {other.length > 0 && (
+              <>
+                {fuel.length > 0 && <div className={styles.alertSection}>Alert Lainnya ({other.length})</div>}
+                {other.map(renderItem)}
+              </>
+            )}
+          </>
         )}
       </Drawer>
     </>

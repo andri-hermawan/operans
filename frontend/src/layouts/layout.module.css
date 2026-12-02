@@ -237,6 +237,24 @@
   background: #fafafa;
 }
 
+/* Judul kelompok di laci notifikasi (Fuel Decrease di atas, lalu alert lain) */
+.alertSection {
+  padding: 6px 20px;
+  background: #f5f7fa;
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--operans-muted);
+  letter-spacing: 0.02em;
+}
+
+.alertSectionFuel {
+  border-top: 0;
+  background: #eaf1fb;
+  color: var(--operans-primary-dark);
+}
+
 
 .alertRow {
   display: flex;
