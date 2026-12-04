@@ -1,6 +1,6 @@
 // Isi laporan Ritase Based On Distance (dipakai halaman laporan dan halaman cetak). Data sama dengan Position History;
 // satu ritase = siklus penuh, kembali ke segmen awal dengan status muatan yang sama (utils/distanceRitase.ts).
-// Tabel dikelompokkan per unit: baris pertama tiap unit = Total ritase, lalu rincian per ritase.
+// Tabel dikelompokkan per unit: baris pertama = Total ritase, lalu segmen awal "(Start)", rincian per ritase, dan segmen akhir "(End)".
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Empty, Progress, Tag } from 'antd'
 
@@ -14,7 +14,8 @@ import { downloadExcel } from '@/utils/excel'
 import { formatNumber, formatPlainDate, formatTime } from '@/utils/format'
 import { formatSeconds } from '@/utils/haulCycle'
 
-type DetailRow = { code: string; r: DistanceRitase }
+/** Baris rincian: satu ritase, atau baris penanda awal/akhir (tanpa r) yang hanya berisi segmen. */
+type DetailRow = { code: string; operator: string; segment: string; r?: DistanceRitase }
 type SummaryRow = { code: string; operator: string; count: number; seconds: number }
 
 interface Props {
@@ -41,6 +42,18 @@ const Stat = ({ label, value, hint }: { label: string; value: string; hint?: str
 )
 
 const operatorOf = (g: UnitRitase) => g.ritases.find((r) => r.operator)?.operator ?? ''
+
+/** Rincian satu unit: [segmen awal (Start)] + ritase-ritasenya + [segmen akhir (End)]. */
+function detailRows(g: UnitRitase): DetailRow[] {
+  const code = g.equipment.equipment_code
+  const operator = operatorOf(g)
+  const marker = (segment: string | null | undefined, label: string): DetailRow[] => (segment ? [{ code, operator, segment: `${segment} (${label})` }] : [])
+  return [
+    ...marker(g.startSegment, 'Start'),
+    ...g.ritases.map((r) => ({ code, operator: r.operator ?? '', segment: r.segment, r })),
+    ...marker(g.endSegment, 'End'),
+  ]
+}
 
 export default function DistanceRitaseReport({ date, shiftCode, equipmentId, onLoadingChange, exportName, onExportState }: Props) {
   const [exporting, setExporting] = useState(false)
@@ -75,22 +88,22 @@ export default function DistanceRitaseReport({ date, shiftCode, equipmentId, onL
     if (!exportName) return
     setExporting(true)
     try {
-      const rows: DetailRow[] = groups.flatMap((g) => g.ritases.map((r) => ({ code: g.equipment.equipment_code, r })))
+      const rows: DetailRow[] = groups.flatMap(detailRows)
       const detail: ExcelSheet<DetailRow> = {
         name: 'Ritase',
         rows,
         columns: [
           { header: 'Tanggal Operasional', value: () => formatPlainDate(date) },
           { header: 'Asset ID', value: (x) => x.code },
-          { header: 'Operator', value: (x) => x.r.operator ?? '' },
-          { header: 'Segment', value: (x) => x.r.segment },
-          { header: 'Start', value: (x) => formatTime(x.r.start) },
-          { header: 'End', value: (x) => formatTime(x.r.end) },
-          { header: 'Duration', value: (x) => formatSeconds(x.r.seconds) },
-          { header: 'Duration (menit)', numFmt: '0.0', value: (x) => Math.round((x.r.seconds / 60) * 10) / 10 },
-          { header: 'Jarak (km)', numFmt: '0.0', value: (x) => Math.round(x.r.km * 10) / 10 },
-          { header: 'Vessel Status', value: (x) => x.r.status },
-          { header: 'Ritase', value: () => 1 },
+          { header: 'Operator', value: (x) => x.operator },
+          { header: 'Segment', value: (x) => x.segment },
+          { header: 'Start', value: (x) => (x.r ? formatTime(x.r.start) : '') },
+          { header: 'End', value: (x) => (x.r ? formatTime(x.r.end) : '') },
+          { header: 'Duration', value: (x) => (x.r ? formatSeconds(x.r.seconds) : '') },
+          { header: 'Duration (menit)', numFmt: '0.0', value: (x) => (x.r ? Math.round((x.r.seconds / 60) * 10) / 10 : '') },
+          { header: 'Jarak (km)', numFmt: '0.0', value: (x) => (x.r ? Math.round(x.r.km * 10) / 10 : '') },
+          { header: 'Vessel Status', value: (x) => x.r?.status ?? '' },
+          { header: 'Ritase', value: (x) => (x.r ? 1 : '') },
         ],
       }
       const summary: ExcelSheet<SummaryRow> = {
@@ -162,19 +175,22 @@ export default function DistanceRitaseReport({ date, shiftCode, equipmentId, onL
                   <td style={td}>Total</td>
                   <td style={{ ...td, textAlign: 'center' }}>{g.ritases.length}</td>
                 </tr>
-                {g.ritases.map((r) => (
-                  <tr key={r.startIdx}>
-                    <td style={{ ...td, color: '#64748b' }}>{g.equipment.equipment_code}</td>
-                    <td style={td}>{r.operator ?? '-'}</td>
-                    <td style={td}>{r.segment}</td>
-                    <td style={td}>{formatTime(r.start)}</td>
-                    <td style={td}>{formatTime(r.end)}</td>
-                    <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{formatSeconds(r.seconds)}</td>
-                    <td style={{ ...td, textAlign: 'right' }}>{formatNumber(r.km, 1)} km</td>
-                    <td style={td}><Tag color={r.status === 'loaded' ? 'orange' : 'blue'} style={{ marginInlineEnd: 0 }}>{r.status}</Tag></td>
-                    <td style={{ ...td, textAlign: 'center' }}>1</td>
-                  </tr>
-                ))}
+                {detailRows(g).map((x, i) => {
+                  const r = x.r
+                  return (
+                    <tr key={r ? r.startIdx : `m${i}`}>
+                      <td style={{ ...td, color: '#64748b' }}>{x.code}</td>
+                      <td style={td}>{x.operator || '-'}</td>
+                      <td style={td}>{x.segment}</td>
+                      <td style={td}>{r ? formatTime(r.start) : ''}</td>
+                      <td style={td}>{r ? formatTime(r.end) : ''}</td>
+                      <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{r ? formatSeconds(r.seconds) : ''}</td>
+                      <td style={{ ...td, textAlign: 'right' }}>{r ? `${formatNumber(r.km, 1)} km` : ''}</td>
+                      <td style={td}>{r && <Tag color={r.status === 'loaded' ? 'orange' : 'blue'} style={{ marginInlineEnd: 0 }}>{r.status}</Tag>}</td>
+                      <td style={{ ...td, textAlign: 'center' }}>{r ? 1 : ''}</td>
+                    </tr>
+                  )
+                })}
               </tbody>
             ))}
           </table>

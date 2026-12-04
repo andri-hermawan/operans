@@ -3,6 +3,7 @@
 // Persiapan sekali / setiap habis git pull (jalankan dari folder ini):
 //   cd services\core-api-go       && go build -o core-api.exe ./cmd/api
 //   cd services\iot-ingestion-go  && go build -o iot.exe ./cmd/iot
+//   cd services\wa-service-go     && go build -o wa.exe ./cmd/wa
 //   cd frontend                   && npm install && npm run build
 //
 // Menjalankan:   pm2 start ecosystem.config.cjs
@@ -27,6 +28,11 @@ module.exports = {
       name: 'operans-iot', // IoT: HTTP 3347 + TCP alat GPS 5550
       script: at('services', 'iot-ingestion-go', 'iot.exe'),
       cwd: at('services', 'iot-ingestion-go'),
+    },
+    {
+      name: 'operans-wa', // WhatsApp service, port 8000 (scan QR sekali di /qr.png?key=<WA_API_KEY>)
+      script: at('services', 'wa-service-go', 'wa.exe'),
+      cwd: at('services', 'wa-service-go'),
     },
     {
       name: 'operans-web', // frontend hasil build (dist), port 8881, buka di /operans/

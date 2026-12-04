@@ -41,6 +41,7 @@ type Directory interface {
 
 type Config struct {
 	URL         string        // WHATSAPP_API_URL; kosong = WhatsApp nonaktif
+	APIKey      string        // WHATSAPP_API_KEY; dikirim di header X-API-Key bila diisi
 	Timeout     time.Duration // WHATSAPP_TIMEOUT_MS
 	MaxAttempts int           // batas percobaan sebelum "failed"
 }
@@ -173,6 +174,9 @@ func (n *Notifier) post(ctx context.Context, phone, message string) error {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if n.cfg.APIKey != "" {
+		req.Header.Set("X-API-Key", n.cfg.APIKey)
+	}
 	res, err := n.client.Do(req)
 	if err != nil {
 		return err

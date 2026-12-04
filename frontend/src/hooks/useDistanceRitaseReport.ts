@@ -14,6 +14,9 @@ const CONCURRENCY = 4
 export interface UnitRitase {
   equipment: Equipment
   ritases: DistanceRitase[]
+  /** segmen tempat unit berada pada data pertama dan terakhir (awal dan akhir periode laporan); null = tidak diketahui */
+  startSegment?: string | null
+  endSegment?: string | null
   error?: string
   truncated?: boolean
 }
@@ -41,7 +44,14 @@ export function useDistanceRitaseReport(date: string | undefined, shiftCode: str
             queryFn: () => listPoints({ date, shift: shiftCode, equipmentId: u.id }),
           })
           const rows = (res.data ?? []).filter((p) => p.latitude != null)
-          done.set(u.id, { equipment: u, ritases: findDistanceRitases(rows), truncated: res.truncated })
+          const named = rows.filter((p) => p.segment_name)
+          done.set(u.id, {
+            equipment: u,
+            ritases: findDistanceRitases(rows),
+            startSegment: named[0]?.segment_name ?? null,
+            endSegment: named[named.length - 1]?.segment_name ?? null,
+            truncated: res.truncated,
+          })
         } catch (e) {
           done.set(u.id, { equipment: u, ritases: [], error: e instanceof Error ? e.message : 'gagal memuat' })
         }

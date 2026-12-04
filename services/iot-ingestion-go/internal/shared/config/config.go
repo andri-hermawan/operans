@@ -24,6 +24,7 @@ type Config struct {
 	WSMaxConnections    int           // batas koneksi WebSocket bersamaan
 	MasterRefresh       time.Duration // muat ulang penuh data induk core bila tidak ada NOTIFY (cadangan)
 	WhatsAppURL         string        // server WhatsApp (sama dengan sistem lama); kosong = nonaktif
+	WhatsAppAPIKey      string        // kunci akses WA service (header X-API-Key); kosong = tanpa kunci (server lama)
 	WhatsAppTimeout     time.Duration // batas waktu satu kiriman
 	WhatsAppMaxAttempts int           // batas percobaan sebelum ditandai gagal
 	OfflineAfter        time.Duration // tanpa data selama ini → status offline di peta live
@@ -73,6 +74,7 @@ func Load() (Config, error) {
 		WSMaxConnections:    getint("WS_MAX_CONNECTIONS", 500),
 		MasterRefresh:       time.Duration(getint("MASTERDATA_REFRESH_MINUTES", 10)) * time.Minute,
 		WhatsAppURL:         os.Getenv("WHATSAPP_API_URL"),
+		WhatsAppAPIKey:      os.Getenv("WHATSAPP_API_KEY"),
 		WhatsAppTimeout:     time.Duration(getint("WHATSAPP_TIMEOUT_MS", 10000)) * time.Millisecond,
 		WhatsAppMaxAttempts: getint("WHATSAPP_MAX_ATTEMPTS", 3),
 		OfflineAfter:        time.Duration(getint("OFFLINE_AFTER_MINUTES", 10)) * time.Minute,

@@ -123,7 +123,7 @@ func run() error {
 	defer listener.Close()
 
 	// --- notification: notifikasi WhatsApp alert lewat antrian iot.notifications (nonaktif bila WHATSAPP_API_URL kosong)
-	notifier := notificationsvc.New(notificationsvc.Config{URL: cfg.WhatsAppURL, Timeout: cfg.WhatsAppTimeout,
+	notifier := notificationsvc.New(notificationsvc.Config{URL: cfg.WhatsAppURL, APIKey: cfg.WhatsAppAPIKey, Timeout: cfg.WhatsAppTimeout,
 		MaxAttempts: cfg.WhatsAppMaxAttempts}, notificationrepo.New(pool), master)
 
 	// --- device: alat GPS (dipakai halaman Device dan untuk mengenali alat yang mengirim data)

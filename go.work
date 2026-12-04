@@ -1,7 +1,8 @@
-// Go workspace: VS Code / gopls mengenali kedua service sekaligus walau tiap service punya go.mod sendiri.
+// Go workspace: VS Code / gopls mengenali ketiga service sekaligus walau tiap service punya go.mod sendiri.
 go 1.27.3
 
 use (
 	./services/core-api-go
 	./services/iot-ingestion-go
+	./services/wa-service-go
 )
