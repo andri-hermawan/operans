@@ -119,7 +119,7 @@ func TestAlertOpenedDanKirim(t *testing.T) {
 		t.Fatalf("terkirim %d, status %s/%s", len(got), st.rows[0].status, st.rows[1].status)
 	}
 	msg := got[0]["message"]
-	for _, want := range []string{"SIMHA ALERT – Overspeed", "Equipment : DT10300", "Coal Hauling Road / Km 23+000 - 24+000",
+	for _, want := range []string{"OPERANS ALERT – Overspeed", "Equipment : DT10300", "Coal Hauling Road / Km 23+000 - 24+000",
 		"Speed     : 62 km/h", "Ambang    : 50 km/h", "Waktu     : 23-10-2026 08:30 WIB (SHIFT_1)", "maps.google.com/?q=-3.6,103.85"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("pesan tidak memuat %q:\n%s", want, msg)

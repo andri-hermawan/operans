@@ -82,7 +82,7 @@ func AlertMessage(a ingestdomain.Alert, equipmentCode, projectName string, loc *
 	}
 	t := a.StartedAt.In(loc)
 	lines := []string{
-		"⚠️ SIMHA ALERT – " + name,
+		"⚠️ OPERANS ALERT – " + name,
 		"Equipment : " + orDash(equipmentCode),
 		"Project   : " + orDash(place),
 		"Speed     : " + fmtNum(a.SpeedKph, "km/h"),
