@@ -39,6 +39,7 @@ var partsOfTable = map[string][]string{
 	"core.projects":                {PartProjects, PartAlertRules},
 	"core.shifts":                  {PartProjects},
 	"core.equipment":               {PartEquipment},
+	"core.equipment_types":         {PartEquipment}, // kode tipe dibaca lewat view v_iot_equipment
 	"core.operator_assignments":    {PartOperators},
 	"core.equipment_breakdowns":    {PartBreakdowns},
 	"geo.zones":                    {PartZones, PartAlertRules}, // aturan efektif dihitung per nama zona
@@ -68,7 +69,7 @@ type ShiftRow struct {
 type EquipmentRow struct {
 	ID, ProjectID uuid.UUID
 	Code          string
-	Type          string // equipment_type (mis. "Dump Truck"); kosong bila belum diisi
+	Type          string // KODE tipe (equipment_type_code, mis. "DT"); kosong bila belum diisi
 }
 
 type OperatorRow struct {

@@ -62,7 +62,7 @@ export default function DistanceRitaseReport({ date, shiftCode, equipmentId, onL
   const units = useMemo(
     () =>
       equipment
-        .filter((e) => (equipmentId ? e.id === equipmentId : hasVessel(e.equipment_type)))
+        .filter((e) => (equipmentId ? e.id === equipmentId : hasVessel(e.equipment_type_code)))
         .sort((a, b) => a.equipment_code.localeCompare(b.equipment_code, undefined, { numeric: true })),
     [equipment, equipmentId],
   )

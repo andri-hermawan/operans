@@ -46,8 +46,9 @@ func VesselStatus(fid int32, lastFID *int32, lastStatus *string, equipmentStatus
 	return VesselEmpty
 }
 
-// TypeDumpTruck = satu-satunya tipe unit yang punya status muatan loaded/empty (keputusan 2026-11-17).
-const TypeDumpTruck = "Dump Truck"
+// TypeDumpTruck = KODE tipe master (core.equipment_types) Dump Truck: satu-satunya tipe unit yang punya status muatan
+// loaded/empty (keputusan 2026-11-17). Memakai kode, bukan nama, agar mengganti nama tipe di master tidak mengubah perilaku.
+const TypeDumpTruck = "DT"
 
 // hasVesselLogic: unit tanpa tipe diperlakukan seperti Dump Truck (data induk belum lengkap, perilaku lama).
 func hasVesselLogic(e *Event) bool {

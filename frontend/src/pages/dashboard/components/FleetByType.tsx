@@ -5,11 +5,12 @@ import type { LucideIcon } from 'lucide-react'
 
 import type { FleetTypeRow } from '@/hooks/useDashboardData'
 import { equipmentStatusColor, equipmentStatusLabel } from '@/utils/colors'
+import { TYPE_DUMP_TRUCK, TYPE_FUEL_TRUCK, TYPE_WATER_TRUCK } from '@/utils/equipmentType'
 
 import styles from '../dashboard.module.css'
 
 const STATUSES = ['running', 'idle', 'stop', 'breakdown'] as const
-const ICON: Record<string, LucideIcon> = { 'Dump Truck': Truck, 'Water Truck': Droplets, 'Fuel Truck': Fuel }
+const ICON: Record<string, LucideIcon> = { [TYPE_DUMP_TRUCK]: Truck, [TYPE_WATER_TRUCK]: Droplets, [TYPE_FUEL_TRUCK]: Fuel }
 
 export default function FleetByType({ rows }: { rows: FleetTypeRow[] }) {
   if (!rows.some((r) => r.total)) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Belum ada data asset" />
@@ -21,7 +22,7 @@ export default function FleetByType({ rows }: { rows: FleetTypeRow[] }) {
           <div key={r.type} className={styles.typeCard}>
             <div className={styles.typeHead}>
               <span className={styles.typeIcon}><Icon size={18} /></span>
-              <span className={styles.typeName}>{r.type}</span>
+              <span className={styles.typeName}>{r.label}</span>
               <span className={styles.typeTotal}>{r.total} asset · {r.online} online</span>
             </div>
             <div className={styles.statusBar}>

@@ -10,7 +10,8 @@ import { unitImageUrl } from '@/components/map/icons'
 
 import styles from './monitoring.module.css'
 
-export type AssetUnit = LiveState & { code: string; type?: string | null }
+/** type = KODE tipe (logika/ikon), typeName = nama tipe (tampilan). */
+export type AssetUnit = LiveState & { code: string; type?: string | null; typeName?: string | null }
 
 interface Props {
   units: AssetUnit[]

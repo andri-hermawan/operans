@@ -14,7 +14,7 @@ func vesselEvent(typ string, inside *bool, fid int32) *Event {
 
 func boolp(b bool) *bool { return &b }
 
-// Hanya Dump Truck yang punya loaded/empty. Water/Fuel Truck: di dalam zona kosong, di luar zona (off-track) unknown.
+// Hanya Dump Truck (kode DT) yang punya loaded/empty. Water/Fuel Truck: di dalam zona kosong, di luar zona (off-track) unknown.
 func TestApplyVesselNonDump(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -22,10 +22,10 @@ func TestApplyVesselNonDump(t *testing.T) {
 		inside *bool
 		want   string // "" = nil
 	}{
-		{"water di dalam zona → kosong", "Water Truck", boolp(true), ""},
-		{"fuel di luar zona → unknown", "Fuel Truck", boolp(false), VesselUnknown},
-		{"fuel tanpa posisi → kosong", "Fuel Truck", nil, ""},
-		{"dump di dalam zona → empty (aturan lama)", "Dump Truck", boolp(true), VesselEmpty},
+		{"water di dalam zona → kosong", "WT", boolp(true), ""},
+		{"fuel di luar zona → unknown", "FT", boolp(false), VesselUnknown},
+		{"fuel tanpa posisi → kosong", "FT", nil, ""},
+		{"dump di dalam zona → empty (aturan lama)", "DT", boolp(true), VesselEmpty},
 		{"tanpa tipe → aturan dump truck", "", boolp(true), VesselEmpty},
 	}
 	for _, c := range cases {
@@ -42,7 +42,7 @@ func TestApplyVesselNonDump(t *testing.T) {
 		if got != c.want {
 			t.Errorf("%s: dapat %q, harap %q", c.name, got, c.want)
 		}
-		if c.typ == "Water Truck" || c.typ == "Fuel Truck" {
+		if c.typ == "WT" || c.typ == "FT" {
 			if e.LastInsideFID != nil || e.LastInsideVesselStatus != nil {
 				t.Errorf("%s: acuan zona terakhir harus kosong", c.name)
 			}
@@ -51,7 +51,7 @@ func TestApplyVesselNonDump(t *testing.T) {
 }
 
 func TestApplyVesselLateNonDump(t *testing.T) {
-	e := vesselEvent("Water Truck", boolp(false), 0)
+	e := vesselEvent("WT", boolp(false), 0)
 	ApplyVesselLate(nil, e)
 	if e.VesselStatus == nil || *e.VesselStatus != VesselUnknown {
 		t.Fatalf("data terlambat unit non-DT di luar zona harus unknown, dapat %v", e.VesselStatus)

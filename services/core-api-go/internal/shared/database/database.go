@@ -42,6 +42,12 @@ func IsUniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
+// IsForeignKeyViolation: galat PostgreSQL "merujuk data yang tidak ada" (kode 23503, melanggar FOREIGN KEY).
+func IsForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
+}
+
 // BulkUpsert menjalankan satu SQL upsert untuk banyak baris (pgx Batch) dalam satu transaksi.
 // SQL wajib RETURNING id, (xmax = 0) agar baris baru vs diperbarui bisa dihitung.
 // dryRun=true → dijalankan lalu DIBATALKAN, hanya untuk menghitung baru vs diperbarui.

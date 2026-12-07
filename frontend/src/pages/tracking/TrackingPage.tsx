@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Input, Table, Tag, Tooltip } from 'antd'
 
 import { useAlerts } from '@/hooks/useAlerts'
-import { useCodeOf, useTypeOf } from '@/hooks/useCodeOf'
+import { useCodeOf, useTypeNameOf, useTypeOf } from '@/hooks/useCodeOf'
 import { hasVessel } from '@/utils/equipmentType'
 import { useCollapseSider } from '@/hooks/useCollapseSider'
 import { useLiveSocket } from '@/hooks/useLiveSocket'
@@ -42,6 +42,7 @@ export default function TrackingPage() {
   const { data: shifts = [] } = useShifts()
   const codeOf = useCodeOf()
   const typeOf = useTypeOf()
+  const typeNameOf = useTypeNameOf()
   // tanggal & shift dikunci dan mengikuti shift yang sedang berjalan (berganti otomatis saat shift/tanggal berganti)
   const { values, slot } = useSlotFilters({}, { follow: true })
   const [selected, setSelected] = useState<string>()
@@ -55,8 +56,8 @@ export default function TrackingPage() {
   const actOf = useMemo(() => new Map((activity.data?.data ?? []).map((a) => [a.equipment_id, a])), [activity.data])
 
   const units = useMemo(
-    () => states.map((s) => ({ ...s, code: codeOf(s.equipment_id), type: typeOf(s.equipment_id) })).filter((s) => s.code.toLowerCase().includes(search.toLowerCase())).sort((a, b) => a.code.localeCompare(b.code)),
-    [states, codeOf, typeOf, search],
+    () => states.map((s) => ({ ...s, code: codeOf(s.equipment_id), type: typeOf(s.equipment_id), typeName: typeNameOf(s.equipment_id) })).filter((s) => s.code.toLowerCase().includes(search.toLowerCase())).sort((a, b) => a.code.localeCompare(b.code)),
+    [states, codeOf, typeOf, typeNameOf, search],
   )
   const withPos = units.filter((u) => u.latitude != null && u.longitude != null)
   // Tampilan awal: unit AKTIF saja (yang offline posisinya sudah lama), tanpa pencilan, dan tidak terpengaruh kolom cari.

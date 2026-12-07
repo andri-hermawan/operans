@@ -1,12 +1,19 @@
 // System Data → Equipment.
 import { createEquipment, listEquipment, updateEquipment } from '@/services/api/equipment.api'
+import { listEquipmentRefs } from '@/services/api/equipmentRef.api'
 import type { CrudConfig } from '@/types/crud.types'
 import type { Equipment } from '@/types/equipment.types'
+import type { EquipmentRefKind } from '@/types/equipmentRef.types'
 import CrudPage from '@/components/crud/CrudPage'
 import { col } from '@/components/table/columns'
 
-const EQUIPMENT_TYPES = ['Dump Truck', 'Light Vehicle', 'Excavator', 'Dozer', 'Grader', 'Water Truck', 'Fuel Truck'].map((v) => ({ value: v, label: v }))
-const BRANDS = ['Hino', 'Renault', 'Mitsubishi', 'Isuzu', 'Fuso', 'Volvo', 'Scania', 'Mercedes-Benz', 'Toyota'].map((v) => ({ value: v, label: v }))
+
+/** Pilihan dari master (System Data → Equipment Master): value = id, tampilan = nama saja; hanya yang aktif. */
+const refOptions = (kind: EquipmentRefKind) => ({
+  key: `equipment-ref-options-${kind}`,
+  load: async () => (await listEquipmentRefs(kind, true)).map((r) => ({ value: r.id, label: r.name })),
+})
+
 const equipmentConfig: CrudConfig<Equipment> = {
   title: 'Equipment',
   resource: 'master',
@@ -16,6 +23,7 @@ const equipmentConfig: CrudConfig<Equipment> = {
   columns: [
     col.code('equipment_code', 'Unit Code', { mobile: 'title' }),
     col.text('equipment_alias', 'Alias'),
+    col.text('equipment_category', 'Category'),
     col.text('equipment_type', 'Type'),
     col.text('brand', 'Brand'),
     col.text('model', 'Model'),
@@ -28,10 +36,11 @@ const equipmentConfig: CrudConfig<Equipment> = {
     fields: [
       { name: 'equipment_code', label: 'Unit Code', type: 'upper', required: true },
       { name: 'equipment_alias', label: 'Alias' },
-      { name: 'equipment_type', label: 'Type', type: 'select', options: EQUIPMENT_TYPES },
-      { name: 'brand', label: 'Brand', type: 'select', options: BRANDS },
-      { name: 'model', label: 'Model' },
-      { name: 'class', label: 'Class' },
+      { name: 'equipment_category_id', label: 'Category', type: 'select', options: refOptions('equipment-categories'), required: true },
+      { name: 'equipment_type_id', label: 'Type', type: 'select', options: refOptions('equipment-types') },
+      { name: 'equipment_brand_id', label: 'Brand', type: 'select', options: refOptions('equipment-brands') },
+      { name: 'equipment_model_id', label: 'Model', type: 'select', options: refOptions('equipment-models') },
+      { name: 'equipment_class_id', label: 'Class', type: 'select', options: refOptions('equipment-classes') },
       { name: 'is_active', label: 'Aktif', type: 'switch', initial: true },
     ],
     create: (p, ctx) => createEquipment({ ...p, project_id: ctx.projectId }),

@@ -25,7 +25,7 @@ export default function AssetStatus({ units }: { units: AssetUnit[] }) {
   const groups = useMemo(() => {
     const m = new Map<string, Group>()
     for (const u of units) {
-      const type = u.type || 'Dump Truck'
+      const type = u.typeName || (u.type ? u.type : 'Dump Truck') // label tampilan; unit tanpa tipe dianggap Dump Truck
       const url = unitImageUrl({ type: u.type, status: u.equipment_status, vessel: u.vessel_status, alert: u.alert_count > 0, breakdown: !!u.is_breakdown }) ?? ''
       const key = `${type}|${url}`
       const g = m.get(key) ?? { key, type, url, codes: [] }

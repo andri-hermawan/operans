@@ -50,7 +50,7 @@ export default function HaulQueueReport({ date, shiftCode, equipmentId, onLoadin
   const units = useMemo(
     () =>
       equipment
-        .filter((e) => (equipmentId ? e.id === equipmentId : hasVessel(e.equipment_type)))
+        .filter((e) => (equipmentId ? e.id === equipmentId : hasVessel(e.equipment_type_code)))
         .sort((a, b) => a.equipment_code.localeCompare(b.equipment_code, undefined, { numeric: true })),
     [equipment, equipmentId],
   )

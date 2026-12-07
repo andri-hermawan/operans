@@ -3,6 +3,7 @@
 import L from 'leaflet'
 
 import styles from './map.module.css'
+import { TYPE_FUEL_TRUCK, TYPE_WATER_TRUCK } from '@/utils/equipmentType'
 
 // Semua gambar dimuat sekali. Nama berkas dinormalkan (huruf kecil, tanpa spasi) karena ada yang tidak seragam
 // ("Running_Loaded _Alert.png").
@@ -14,7 +15,7 @@ const IMAGES = new Map(
 type BaseStatus = 'running' | 'idle' | 'stop'
 
 /** Tipe unit yang punya ikon sendiri (awalan nama berkas). Tipe lain memakai ikon truk dump bawaan. */
-const TYPE_PREFIX: Record<string, string> = { 'Water Truck': 'watertruck_', 'Fuel Truck': 'fueltruck_' }
+const TYPE_PREFIX: Record<string, string> = { [TYPE_WATER_TRUCK]: 'watertruck_', [TYPE_FUEL_TRUCK]: 'fueltruck_' }
 
 /** Nama berkas: <status>_<muatan>[_<kombinasi>]. Dua tanda → "2Combine", tiga → "3Combine". */
 function imageUrl(type: string | null | undefined, status: BaseStatus, vessel: string, flags: { alert: boolean; offline: boolean; breakdown: boolean }) {

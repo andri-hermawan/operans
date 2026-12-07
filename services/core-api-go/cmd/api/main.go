@@ -58,6 +58,9 @@ import (
 	companysvc "simha/core-api/internal/company/service"
 	equipmenthttp "simha/core-api/internal/equipment/delivery/http"
 	equipmentrepo "simha/core-api/internal/equipment/repository"
+	equipmentrefhttp "simha/core-api/internal/equipmentref/delivery/http"
+	equipmentrefrepo "simha/core-api/internal/equipmentref/repository"
+	equipmentrefsvc "simha/core-api/internal/equipmentref/service"
 	equipmentsvc "simha/core-api/internal/equipment/service"
 	fuelcalibrationhttp "simha/core-api/internal/fuelcalibration/delivery/http"
 	fuelcalibrationrepo "simha/core-api/internal/fuelcalibration/repository"
@@ -181,6 +184,7 @@ func run() error {
 	userService := usersvc.New(userrepo.New(pool), authService, projectService)
 	shiftService := shiftsvc.New(shiftrepo.New(pool), projectService)
 	equipmentService := equipmentsvc.New(equipmentrepo.New(pool), projectService)
+	equipmentRefService := equipmentrefsvc.New(equipmentrefrepo.New(pool))
 	fuelCalibrationService := fuelcalibrationsvc.New(fuelcalibrationrepo.New(pool), equipmentService)
 	referenceService := referencesvc.New(referencerepo.New(pool))
 
@@ -248,6 +252,7 @@ func run() error {
 	reportschedulehttp.New(reportScheduleService).Register(api)
 	shifthttp.New(shiftService).Register(api)
 	equipmenthttp.New(equipmentService).Register(api)
+	equipmentrefhttp.New(equipmentRefService).Register(api)
 	activationhttp.New(activationService).Register(api)
 	referencehttp.New(referenceService).Register(api)
 	operatorhttp.New(operatorService).Register(api)

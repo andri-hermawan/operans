@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import type { AlertHourRow, DashboardKpi, DashboardUnitRow, UnitListItem, TimeUsage } from '@/types/dashboard.types'
 import type { Slot } from '@/types/telemetry.types'
 import { alertTypeLabel } from '@/utils/colors'
+import { TYPE_DUMP_TRUCK, TYPE_FUEL_TRUCK, TYPE_WATER_TRUCK } from '@/utils/equipmentType'
 import { pa as availability } from '@/utils/reports'
 import { shiftHours, toLocal } from '@/utils/time'
 
@@ -23,8 +24,13 @@ const sum = (vs: number[]) => vs.reduce((s, v) => s + v, 0)
 export const isOwnUnit = (code: string) => !/^DT8/i.test(code)
 
 /** Tipe unit yang ditampilkan di Bagian 1 Dashboard (urutan tampil). */
-export const FLEET_TYPES = ['Dump Truck', 'Water Truck', 'Fuel Truck'] as const
-export type FleetTypeRow = { type: string; total: number; online: number; running: number; idle: number; stop: number; breakdown: number }
+export const FLEET_TYPES = [
+  { code: TYPE_DUMP_TRUCK, label: 'Dump Truck' },
+  { code: TYPE_WATER_TRUCK, label: 'Water Truck' },
+  { code: TYPE_FUEL_TRUCK, label: 'Fuel Truck' },
+] as const
+/** type = kode tipe, label = nama tampilan. */
+export type FleetTypeRow = { type: string; label: string; total: number; online: number; running: number; idle: number; stop: number; breakdown: number }
 
 /** Semua angka Dashboard untuk satu tanggal operasional + shift (kosong = semua shift). */
 export function useDashboardData(slot: Slot) {
@@ -55,8 +61,8 @@ export function useDashboardData(slot: Slot) {
 
   /** Kondisi armada dikelompokkan per tipe unit (status live; breakdown menimpa status operasi). */
   const byType = useMemo<FleetTypeRow[]>(() => {
-    const typeOf = new Map(equipments.map((e) => [e.id, e.equipment_type]))
-    const m = new Map<string, FleetTypeRow>(FLEET_TYPES.map((t) => [t, { type: t, total: 0, online: 0, running: 0, idle: 0, stop: 0, breakdown: 0 }]))
+    const typeOf = new Map(equipments.map((e) => [e.id, e.equipment_type_code]))
+    const m = new Map<string, FleetTypeRow>(FLEET_TYPES.map((t) => [t.code, { type: t.code, label: t.label, total: 0, online: 0, running: 0, idle: 0, stop: 0, breakdown: 0 }]))
     for (const s of states) {
       const row = m.get(typeOf.get(s.equipment_id) ?? '')
       if (!row) continue

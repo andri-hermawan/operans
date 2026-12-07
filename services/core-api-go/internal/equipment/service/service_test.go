@@ -74,6 +74,8 @@ func (m *eqMem) Update(_ context.Context, id uuid.UUID, in domain.EquipmentInput
 func (m *eqMem) CodeMap(context.Context, uuid.UUID) (map[string]uuid.UUID, error) { return nil, nil }
 
 // Bagian aktivasi dari test ini pindah ke activation/service/service_test.go.
+var typeDT = uuid.New() // id master tipe (DT) pada test
+
 func TestEquipment(t *testing.T) {
 	ctx := context.Background()
 	st := newEqMem()
@@ -87,12 +89,15 @@ func TestEquipment(t *testing.T) {
 	var dt *domain.Equipment
 	t.Run("admin tambah equipment: kode dirapikan jadi huruf besar, masuk project-nya", func(t *testing.T) {
 		var err error
-		dt, err = s.Create(ctx, admin, domain.EquipmentInput{EquipmentCode: ptr(" dt10300 "), Brand: ptr("Hino"), ProjectID: &projCMN})
+		dt, err = s.Create(ctx, admin, domain.EquipmentInput{EquipmentCode: ptr(" dt10300 "), EquipmentAlias: ptr("Hino 260"), EquipmentTypeID: &typeDT, ProjectID: &projCMN})
 		if err != nil {
 			t.Fatal(err)
 		}
 		if dt.EquipmentCode != "DT10300" || dt.ProjectID != projCHR || !dt.IsActive {
 			t.Fatalf("hasil: %+v", dt)
+		}
+		if dt.EquipmentTypeID == nil || *dt.EquipmentTypeID != typeDT || dt.EquipmentBrandID != nil {
+			t.Fatalf("pilihan master harus tersimpan sebagai id: %+v", dt)
 		}
 		if _, err := s.Create(ctx, admin, domain.EquipmentInput{EquipmentCode: ptr("DT10300")}); !errors.Is(err, apperror.ErrCodeExists) {
 			t.Fatalf("kode ganda: err = %v", err)
@@ -103,7 +108,7 @@ func TestEquipment(t *testing.T) {
 		if _, err := s.Create(ctx, disp, domain.EquipmentInput{EquipmentCode: ptr("DT1")}); err != apperror.ErrForbidden {
 			t.Fatalf("dispatcher: err = %v", err)
 		}
-		if _, err := s.Update(ctx, viewer, dt.ID, domain.EquipmentInput{Brand: ptr("X")}); err != apperror.ErrForbidden {
+		if _, err := s.Update(ctx, viewer, dt.ID, domain.EquipmentInput{EquipmentAlias: ptr("X")}); err != apperror.ErrForbidden {
 			t.Fatalf("viewer: err = %v", err)
 		}
 	})

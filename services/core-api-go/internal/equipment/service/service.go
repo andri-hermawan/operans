@@ -118,6 +118,14 @@ func (s *Service) Update(ctx context.Context, a access.Actor, id uuid.UUID, in d
 	return s.repo.Get(ctx, id)
 }
 
+// pick = isian bila ada, selain itu nilai yang sudah ada.
+func pick(in, cur *uuid.UUID) *uuid.UUID {
+	if in != nil {
+		return in
+	}
+	return cur
+}
+
 // applyEquipment memvalidasi & merapikan isian ke e (kode huruf besar, teks dipangkas).
 func applyEquipment(e *domain.Equipment, in domain.EquipmentInput) error {
 	if in.EquipmentCode != nil {
@@ -127,27 +135,19 @@ func applyEquipment(e *domain.Equipment, in domain.EquipmentInput) error {
 		}
 		e.EquipmentCode = code
 	}
-	for _, f := range []struct {
-		src *string
-		dst **string
-		max int
-		nm  string
-	}{
-		{in.EquipmentAlias, &e.EquipmentAlias, 150, "equipment_alias"},
-		{in.EquipmentType, &e.EquipmentType, 50, "equipment_type"},
-		{in.Brand, &e.Brand, 50, "brand"},
-		{in.Model, &e.Model, 50, "model"},
-		{in.Class, &e.Class, 50, "class"},
-	} {
-		if f.src == nil {
-			continue
+	if in.EquipmentAlias != nil {
+		v := strings.TrimSpace(*in.EquipmentAlias)
+		if utf8.RuneCountInString(v) > 150 {
+			return apperror.Invalid("equipment_alias maks. 150 karakter")
 		}
-		v := strings.TrimSpace(*f.src)
-		if utf8.RuneCountInString(v) > f.max {
-			return apperror.Invalid("%s maks. %d karakter", f.nm, f.max)
-		}
-		*f.dst = &v
+		e.EquipmentAlias = &v
 	}
+	// Pilihan master (kategori/tipe/merek/model/class) hanya diteruskan sebagai id; keberadaannya dijaga foreign key database.
+	e.EquipmentCategoryID = pick(in.EquipmentCategoryID, e.EquipmentCategoryID)
+	e.EquipmentTypeID = pick(in.EquipmentTypeID, e.EquipmentTypeID)
+	e.EquipmentBrandID = pick(in.EquipmentBrandID, e.EquipmentBrandID)
+	e.EquipmentModelID = pick(in.EquipmentModelID, e.EquipmentModelID)
+	e.EquipmentClassID = pick(in.EquipmentClassID, e.EquipmentClassID)
 	if in.IsActive != nil {
 		e.IsActive = *in.IsActive
 	} else if e.ID == uuid.Nil {
