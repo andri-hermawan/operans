@@ -73,10 +73,16 @@ type SegmentSpeed struct {
 
 // Activity = ringkasan aktivitas satu unit dalam satu tanggal/shift (panel Live Tracking).
 // Rumus sama dengan sistem lama (equipment-logs.repository getActivitySummary):
-//   - jam running/idle = jumlah selisih waktu ke data berikutnya menurut status data itu (kosong/bermuatan saja)
+//   - jam running/idle = jumlah selisih waktu ke data berikutnya menurut status data itu, untuk SEMUA tipe unit
+//     (status muatan hanya ada pada Dump Truck; Water/Fuel Truck tidak punya, jadi tidak boleh jadi syarat).
+//     Aturan status (sama untuk semua tipe): running = mesin hidup & speed > 0; idle = mesin hidup & speed 0;
+//     stop = mesin mati (stop_hours)
+//     Pecahan kosong/bermuatan (running_empty/loaded_hours dst.) tetap hanya untuk data yang punya status muatan
 //   - speed rata-rata/maks = data RUNNING dengan speed > 0
 //   - mileage = (maks − min) mileage, km
-//   - fuel turun/naik = jumlah selisih liter per data (lama: tabel fuels per data); awal/akhir = liter pertama/terakhir
+//   - fuel turun/naik = jumlah selisih liter antar blok 10 menit (nilai tengah per blok), BUKAN per data:
+//     sensor bergoyang ±5 L sehingga selisih per data menggembung jadi ratusan liter. Naik = lonjakan ≥ 10 L (isi BBM).
+//     awal/akhir = liter pertama/terakhir
 //   - burn ratio = km ÷ liter turun
 type Activity struct {
 	EquipmentID      uuid.UUID `json:"equipment_id"`
@@ -86,6 +92,7 @@ type Activity struct {
 	IdleHours        float64   `json:"idle_hours"`
 	IdleEmpty        float64   `json:"idle_empty_hours"`
 	IdleLoaded       float64   `json:"idle_loaded_hours"`
+	StopHours        float64   `json:"stop_hours"`
 	AvgSpeed         float64   `json:"avg_speed"`
 	AvgSpeedEmpty    float64   `json:"avg_speed_empty"`
 	AvgSpeedLoaded   float64   `json:"avg_speed_loaded"`

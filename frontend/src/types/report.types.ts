@@ -89,6 +89,7 @@ export interface ShiftPerformanceRow {
   code: string
   running: number
   idle: number
+  stop: number
   avg: number
   max: number
   mileage: number

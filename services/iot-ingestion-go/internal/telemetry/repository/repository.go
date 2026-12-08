@@ -158,20 +158,38 @@ func (r *Repository) SegmentSpeeds(ctx context.Context, s database.Slot) ([]doma
 	return out, rows.Err()
 }
 
+const (
+	fuelBucket         = "10" // menit per blok penghalus fuel
+	fuelRefillMinLiter = "10" // kenaikan antar blok ≥ ini dianggap isi BBM (sama dengan ambang kejadian fuel)
+)
+
 func (r *Repository) Activities(ctx context.Context, s database.Slot) ([]domain.Activity, error) {
 	rows, err := r.pool.Query(ctx, `
-		WITH t AS (
+		WITH t AS MATERIALIZED (
 		  SELECT equipment_id, event_time, equipment_status st, vessel_status vs, speed_kph sp, mileage_m mi,
-		         fuel_volume_liter fv, fuel_delta_liter fd,
+			         fuel_volume_liter fv,
 		         extract(epoch FROM lead(event_time) OVER (PARTITION BY equipment_id ORDER BY event_time) - event_time) / 3600 dur
-		    FROM iot.telemetry_events WHERE equipment_id IS NOT NULL AND `+database.SlotWhere+`)
-		SELECT equipment_id,
-		  coalesce(round(sum(dur) FILTER (WHERE st = 'running' AND vs IN ('empty','loaded'))::numeric, 2), 0),
+			    FROM iot.telemetry_events WHERE equipment_id IS NOT NULL AND `+database.SlotWhere+`),
+			-- MATERIALIZED wajib: tanpa itu Postgres mengulang CTE per baris dan query macet (menit, bukan detik).
+			-- Fuel: sensor bergoyang (±5 L antar data), jadi menjumlah selisih per data menghasilkan ratusan liter palsu.
+			-- Liter diambil nilai TENGAH tiap blok `+fuelBucket+` menit, lalu selisih antar blok dijumlah.
+			b AS MATERIALIZED (
+			  SELECT equipment_id, date_bin('`+fuelBucket+` minutes', event_time, TIMESTAMPTZ '2000-01-01') bk,
+			         percentile_cont(0.5) WITHIN GROUP (ORDER BY fv) mv
+			    FROM t WHERE fv IS NOT NULL GROUP BY 1, 2),
+			d AS MATERIALIZED (SELECT equipment_id, mv - lag(mv) OVER (PARTITION BY equipment_id ORDER BY bk) dv FROM b),
+			f AS MATERIALIZED (
+			  SELECT equipment_id, coalesce(sum(dv) FILTER (WHERE dv >= `+fuelRefillMinLiter+`), 0) inc,
+			         coalesce(sum(-dv) FILTER (WHERE dv < 0), 0) dec
+			    FROM d GROUP BY 1)
+			SELECT t.equipment_id,
+			  coalesce(round(sum(dur) FILTER (WHERE st = 'running')::numeric, 2), 0),
 		  coalesce(round(sum(dur) FILTER (WHERE st = 'running' AND vs = 'empty')::numeric, 2), 0),
 		  coalesce(round(sum(dur) FILTER (WHERE st = 'running' AND vs = 'loaded')::numeric, 2), 0),
-		  coalesce(round(sum(dur) FILTER (WHERE st = 'idle' AND vs IN ('empty','loaded'))::numeric, 2), 0),
+			  coalesce(round(sum(dur) FILTER (WHERE st = 'idle')::numeric, 2), 0),
 		  coalesce(round(sum(dur) FILTER (WHERE st = 'idle' AND vs = 'empty')::numeric, 2), 0),
 		  coalesce(round(sum(dur) FILTER (WHERE st = 'idle' AND vs = 'loaded')::numeric, 2), 0),
+		  coalesce(round(sum(dur) FILTER (WHERE st = 'stop')::numeric, 2), 0),
 		  coalesce(round(avg(sp) FILTER (WHERE st = 'running' AND sp > 0), 2), 0),
 		  coalesce(round(avg(sp) FILTER (WHERE st = 'running' AND sp > 0 AND vs = 'empty'), 2), 0),
 		  coalesce(round(avg(sp) FILTER (WHERE st = 'running' AND sp > 0 AND vs = 'loaded'), 2), 0),
@@ -181,10 +199,11 @@ func (r *Repository) Activities(ctx context.Context, s database.Slot) ([]domain.
 		  coalesce(round(((max(mi) - min(mi)) / 1000.0)::numeric, 2), 0),
 		  (array_agg(fv ORDER BY event_time) FILTER (WHERE fv IS NOT NULL))[1],
 		  (array_agg(fv ORDER BY event_time DESC) FILTER (WHERE fv IS NOT NULL))[1],
-		  coalesce(round(sum(fd) FILTER (WHERE fd > 0), 2), 0),
-		  coalesce(round(sum(-fd) FILTER (WHERE fd < 0), 2), 0),
+			  coalesce(round(f.inc::numeric, 2), 0),
+			  coalesce(round(f.dec::numeric, 2), 0),
 		  count(*)
-		FROM t GROUP BY equipment_id ORDER BY equipment_id`, s.Args()...)
+			FROM t LEFT JOIN f ON f.equipment_id = t.equipment_id
+			GROUP BY t.equipment_id, f.inc, f.dec ORDER BY t.equipment_id`, s.Args()...)
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +212,7 @@ func (r *Repository) Activities(ctx context.Context, s database.Slot) ([]domain.
 	for rows.Next() {
 		var a domain.Activity
 		if err := rows.Scan(&a.EquipmentID, &a.RunningHours, &a.RunningEmpty, &a.RunningLoaded, &a.IdleHours, &a.IdleEmpty,
-			&a.IdleLoaded, &a.AvgSpeed, &a.AvgSpeedEmpty, &a.AvgSpeedLoaded, &a.MaxSpeed, &a.MaxSpeedEmpty, &a.MaxSpeedLoaded,
+			&a.IdleLoaded, &a.StopHours, &a.AvgSpeed, &a.AvgSpeedEmpty, &a.AvgSpeedLoaded, &a.MaxSpeed, &a.MaxSpeedEmpty, &a.MaxSpeedLoaded,
 			&a.MileageKm, &a.FuelStart, &a.FuelRemaining, &a.FuelIncrease, &a.FuelDecrease, &a.Points); err != nil {
 			return nil, err
 		}

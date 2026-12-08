@@ -117,10 +117,10 @@ export function useDashboardData(slot: Slot) {
     const m = new Map<string, DashboardUnitRow>()
     const get = (code: string) =>
       m.get(code) ??
-      m.set(code, { code, status: 'offline', pa: 100, running: 0, idle: 0, avg: 0, max: 0, mileage: 0, fuelUsed: 0, burn: 0, ritase: 0, production: 0, breakdown: 0, alerts: 0 }).get(code)!
+      m.set(code, { code, status: 'offline', pa: 100, running: 0, idle: 0, stop: 0, avg: 0, max: 0, mileage: 0, fuelUsed: 0, burn: 0, ritase: 0, production: 0, breakdown: 0, alerts: 0 }).get(code)!
     for (const s of states) get(codeOf(s.equipment_id)).status = s.is_breakdown ? 'breakdown' : (s.equipment_status ?? 'offline')
     for (const a of activity.data?.data ?? []) {
-      Object.assign(get(codeOf(a.equipment_id)), { running: a.running_hours, idle: a.idle_hours, avg: a.avg_speed, max: a.max_speed, mileage: a.mileage_km, fuelUsed: a.fuel_decrease_liter, burn: a.fuel_burn_km_per_liter })
+      Object.assign(get(codeOf(a.equipment_id)), { running: a.running_hours, idle: a.idle_hours, stop: a.stop_hours, avg: a.avg_speed, max: a.max_speed, mileage: a.mileage_km, fuelUsed: a.fuel_decrease_liter, burn: a.fuel_burn_km_per_liter })
     }
     for (const c of wb.data ?? []) Object.assign(get(c.equipment_code), { ritase: c.count, production: round(c.sum_kg / 1000, 2) })
     for (const c of bd.data ?? []) get(c.equipment_code).breakdown = round(c.sum_hours, 2)

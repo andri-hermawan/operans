@@ -1,0 +1,152 @@
+/* Fuel Storage — kartu informasi berwarna, tangki silinder horizontal, aktivitas terkini */
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid;
+  border-radius: 12px;
+}
+
+.statIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  color: #fff;
+  border-radius: 12px;
+}
+
+.statValue {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.statUnit {
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--operans-muted);
+}
+
+.statLabel {
+  font-size: 13px;
+  color: var(--operans-muted);
+}
+
+/* Tangki (kiri) dan aktivitas (kanan); di layar sempit saling turun */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .body { grid-template-columns: minmax(0, 1fr); }
+}
+
+.panel {
+  padding: 16px 18px;
+  background: var(--operans-surface);
+  border: 1px solid var(--operans-border);
+  border-radius: 12px;
+}
+
+.subTitle {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.tank {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.legend {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--operans-muted);
+}
+
+.waveFront {
+  animation: wave 3.2s linear infinite;
+}
+
+.waveBack {
+  opacity: 0.5;
+  animation: wave 5s linear infinite reverse;
+}
+
+@keyframes wave {
+  from { transform: translateX(0); }
+  to { transform: translateX(-80px); }
+}
+
+.level {
+  transition: transform 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waveFront,
+  .waveBack { animation: none; }
+  .level { transition: none; }
+}
+
+/* Aktivitas terkini */
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.feedItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--operans-border);
+  border-radius: 10px;
+}
+
+.feedBadge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.feedBody,
+.feedRight {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.feedBody { flex: 1; }
+
+.feedRight { align-items: flex-end; }
+
+.feedMeta {
+  font-size: 12px;
+  color: var(--operans-muted);
+}

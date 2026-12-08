@@ -32,6 +32,7 @@ export interface Activity {
   idle_hours: number
   idle_empty_hours: number
   idle_loaded_hours: number
+  stop_hours: number
   avg_speed: number
   avg_speed_empty: number
   avg_speed_loaded: number

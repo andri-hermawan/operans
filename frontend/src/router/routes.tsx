@@ -17,6 +17,7 @@ import {
   ClipboardClock,
   CloudRain,
   Clock,
+  Container,
   Cog,
   FileText,
   Factory,
@@ -66,6 +67,7 @@ export const MENU: MenuEntry[] = [
   { path: '/position-history', title: 'Position History', icon: ic(ChartNoAxesCombined), resource: 'monitoring', ...page(() => import('@/pages/position-history/PositionHistoryPage')) },
   { path: '/speed-per-segment', title: 'Speed Heatmap', icon: ic(CircleGauge), resource: 'monitoring', ...page(() => import('@/pages/speed-per-segment/SpeedPerSegmentPage')) },
   { path: '/fuel-history', title: 'Fuel History', icon: ic(Fuel), resource: 'monitoring', ...page(() => import('@/pages/fuel-history/FuelHistoryPage')) },
+  { path: '/fuel-storage', title: 'Fuel Storage', icon: ic(Container), resource: 'monitoring', ...page(() => import('@/pages/fuel-storage/FuelStoragePage')) },
   { path: '/report', title: 'Report', icon: ic(FileText), resource: 'report', ...page(() => import('@/pages/report/ReportPage')) },
   { path: '/documents', title: 'Dokumen SOP', icon: ic(BookOpen), resource: 'documents', ...page(() => import('@/pages/documents/DocumentsPage')) },
   {
