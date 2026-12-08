@@ -42,11 +42,11 @@ module.exports = {
     },
     // AI Brain (port 3348) — hapus tanda komentar bila dipakai di server ini.
     // Persiapan sekali ada di services\ai-brain-py\README.md (buat .venv dan pasang paket).
-    // {
-    //   name: 'operans-ai',
-    //   script: at('services', 'ai-brain-py', '.venv', 'Scripts', 'uvicorn.exe'),
-    //   args: 'app.main:build_app --factory --port 3348',
-    //   cwd: at('services', 'ai-brain-py'),
-    // },
+    {
+      name: 'operans-ai',
+      script: at('services', 'ai-brain-py', '.venv', 'Scripts', 'uvicorn.exe'),
+      args: 'app.main:build_app --factory --port 3348',
+      cwd: at('services', 'ai-brain-py'),
+    },
   ],
 }
