@@ -15,6 +15,8 @@ const (
 //	ORIG_FID turun                             → loaded (membawa muatan)
 //	sama                                       → status sebelumnya (belum ada → empty)
 //
+// Tambahan (applyVesselStatus): keluar dari zona kategori Stockpile → acuan dibuang, status empty (lihat leftStockpile).
+//
 // lastFID/lastStatus = zona TERAKHIR di dalam peta (fid ≠ 0) beserta status muatan saat itu.
 func VesselStatus(fid int32, lastFID *int32, lastStatus *string, equipmentStatus string) string {
 	if fid == 0 && equipmentStatus == StatusStop {
@@ -113,6 +115,23 @@ func nextLoadSource(prev *LiveState, e *Event) *string {
 	return source
 }
 
+// CategoryStockpile = kategori zona tempat unit membongkar muatan (geo.zones.category), mis. Stockpile Emplacement.
+// Zona ini ber-ORIG_FID 0, jadi tidak pernah ikut aturan naik/turun FID.
+const CategoryStockpile = "Stockpile"
+
+// leftStockpile = true pada titik pertama setelah unit KELUAR dari zona Stockpile (posisi diketahui).
+// Selama di dalam zona, status tidak diubah. Begitu keluar, unit pasti sudah membongkar muatan:
+// acuan "zona terakhir di dalam" dibuang dan status menjadi empty. Tanpa ini, kembali ke trase yang sama
+// (FID sama dengan acuan lama) malah memulihkan loaded.
+func leftStockpile(prev *LiveState, e *Event) bool {
+	if prev == nil || e.GeofenceFID == nil {
+		return false
+	}
+	wasIn := prev.LocationCategory != nil && *prev.LocationCategory == CategoryStockpile
+	nowIn := e.LocationCategory != nil && *e.LocationCategory == CategoryStockpile
+	return wasIn && !nowIn
+}
+
 func applyVesselStatus(prev *LiveState, e *Event) {
 	if !hasVesselLogic(e) {
 		e.VesselStatus, e.LastInsideFID, e.LastInsideVesselStatus = NonDumpVessel(e), nil, nil
@@ -122,6 +141,10 @@ func applyVesselStatus(prev *LiveState, e *Event) {
 	var lastStatus, prevVessel *string
 	if prev != nil {
 		lastFID, lastStatus, prevVessel = prev.LastInsideFID, prev.LastInsideVesselStatus, prev.VesselStatus
+	}
+	if leftStockpile(prev, e) { // muatan sudah dibongkar: acuan lama dibuang, mulai dari kosong
+		empty := VesselEmpty
+		lastFID, lastStatus = nil, &empty
 	}
 	if e.GeofenceFID == nil {
 		e.VesselStatus, e.LastInsideFID, e.LastInsideVesselStatus = prevVessel, lastFID, lastStatus
