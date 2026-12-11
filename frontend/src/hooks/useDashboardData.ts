@@ -29,6 +29,8 @@ export const FLEET_TYPES = [
   { code: TYPE_WATER_TRUCK, label: 'Water Truck' },
   { code: TYPE_FUEL_TRUCK, label: 'Fuel Truck' },
 ] as const
+/** Kunci daftar unit per tipe + status, mis. "DT:running". */
+export const fleetKey = (type: string, status: string) => `${type}:${status}`
 /** type = kode tipe, label = nama tampilan. */
 export type FleetTypeRow = { type: string; label: string; total: number; online: number; running: number; idle: number; stop: number; breakdown: number }
 
@@ -75,6 +77,31 @@ export function useDashboardData(slot: Slot) {
   }, [states, equipments])
 
   /**
+   * Daftar unit di balik angka Running / Idle / Stop / Breakdown per tipe (kunci = fleetKey(tipe, status)).
+   * Aturan status sama persis dengan byType, jadi jumlah baris = angka yang tampil di kartu.
+   */
+  const fleetLists = useMemo(() => {
+    const info = new Map(equipments.map((e) => [e.id, e]))
+    const m: Record<string, UnitListItem[]> = {}
+    for (const s of states) {
+      const eq = info.get(s.equipment_id)
+      const type = eq?.equipment_type_code ?? ''
+      if (!FLEET_TYPES.some((t) => t.code === type)) continue
+      const st = s.is_breakdown ? 'breakdown' : (s.equipment_status ?? 'offline')
+      ;(m[fleetKey(type, st)] ??= []).push({
+        id: s.equipment_id,
+        code: codeOf(s.equipment_id),
+        type: eq?.equipment_type ?? null,
+        status: st,
+        lastEventAt: s.event_time,
+        location: s.segment_name,
+      })
+    }
+    for (const list of Object.values(m)) list.sort((a, b) => a.code.localeCompare(b.code))
+    return m
+  }, [states, equipments, codeOf])
+
+  /**
    * Unit aktif yang tidak ada di telemetry_events pada tanggal + shift ini: aktivitas dihitung dari telemetry_events,
    * jadi unit tanpa baris aktivitas = tidak punya satu pun data. Status = kondisi live terakhir yang diketahui.
    */
@@ -86,7 +113,7 @@ export function useDashboardData(slot: Slot) {
       .filter((e) => e.is_active && !seen.has(e.id))
       .map((e) => {
         const s = stateOf.get(e.id)
-        return { id: e.id, code: e.equipment_code, type: e.equipment_type, status: s ? (s.is_breakdown ? 'breakdown' : (s.equipment_status ?? 'offline')) : null, lastEventAt: s?.event_time ?? null }
+        return { id: e.id, code: e.equipment_code, type: e.equipment_type, status: s ? (s.is_breakdown ? 'breakdown' : (s.equipment_status ?? 'offline')) : null, lastEventAt: s?.event_time ?? null, location: s?.segment_name ?? null }
       })
       .sort((a, b) => a.code.localeCompare(b.code))
   }, [activity.isSuccess, activity.data, equipments, states])
@@ -100,6 +127,7 @@ export function useDashboardData(slot: Slot) {
       type: info.get(s.equipment_id)?.equipment_type ?? null,
       status: s.is_breakdown ? 'breakdown' : (s.equipment_status ?? 'offline'),
       lastEventAt: s.event_time,
+      location: s.segment_name,
     }))
     all.sort((a, b) => a.code.localeCompare(b.code))
     const stateOnline = new Set(states.filter((s) => s.equipment_status && s.equipment_status !== 'offline').map((s) => s.equipment_id))
@@ -194,6 +222,7 @@ export function useDashboardData(slot: Slot) {
     hoursAvailable,
     byStatus,
     byType,
+    fleetLists,
     kpi,
     noTelemetry,
     unitLists,

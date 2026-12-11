@@ -12,7 +12,13 @@ import styles from '../dashboard.module.css'
 const STATUSES = ['running', 'idle', 'stop', 'breakdown'] as const
 const ICON: Record<string, LucideIcon> = { [TYPE_DUMP_TRUCK]: Truck, [TYPE_WATER_TRUCK]: Droplets, [TYPE_FUEL_TRUCK]: Fuel }
 
-export default function FleetByType({ rows }: { rows: FleetTypeRow[] }) {
+interface Props {
+  rows: FleetTypeRow[]
+  /** Dipanggil saat angka status diklik (membuka daftar unit tipe + status itu). */
+  onSelect: (type: string, status: (typeof STATUSES)[number]) => void
+}
+
+export default function FleetByType({ rows, onSelect }: Props) {
   if (!rows.some((r) => r.total)) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Belum ada data asset" />
   return (
     <div className={styles.typeGrid}>
@@ -32,13 +38,13 @@ export default function FleetByType({ rows }: { rows: FleetTypeRow[] }) {
             </div>
             <div className={styles.typeStatuses}>
               {STATUSES.map((k) => (
-                <div key={k} className={styles.statusItem}>
+                <button key={k} type="button" className={`${styles.statusItem} ${styles.statusClickable}`} onClick={() => onSelect(r.type, k)}>
                   <span className={styles.statusDot} style={{ background: equipmentStatusColor[k] }} />
                   <div>
                     <div className={styles.statusCount}>{r[k]}</div>
                     <div className={styles.statusName}>{equipmentStatusLabel[k]}</div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>

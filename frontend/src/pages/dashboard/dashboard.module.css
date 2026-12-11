@@ -127,6 +127,25 @@
   gap: 8px;
 }
 
+/* Angka status per tipe bisa diklik (membuka daftar unit) */
+.statusClickable {
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.statusClickable:hover,
+.statusClickable:focus-visible {
+  background: rgba(0, 0, 0, 0.05);
+}
+
 .statusDot {
   width: 10px;
   height: 10px;

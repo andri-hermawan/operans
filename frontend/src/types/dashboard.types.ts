@@ -13,6 +13,8 @@ export interface UnitListItem {
   status: string | null
   /** Waktu data terakhir yang pernah diterima (live), bila ada. */
   lastEventAt: string | null
+  /** Lokasi terakhir = nama segmen/zona peta dari data live terakhir; null = belum diketahui. */
+  location: string | null
 }
 
 export interface DashboardKpi {

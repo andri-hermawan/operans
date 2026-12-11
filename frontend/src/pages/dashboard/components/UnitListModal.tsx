@@ -17,7 +17,7 @@ interface Props {
 
 export default function UnitListModal({ open, onClose, title, description, units, emptyText = 'Tidak ada asset' }: Props) {
   return (
-    <Modal open={open} onCancel={onClose} footer={null} width={640} title={`${title} (${units.length})`} destroyOnHidden>
+    <Modal open={open} onCancel={onClose} footer={null} width={760} title={`${title} (${units.length})`} destroyOnHidden>
       <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>{description}</Typography.Paragraph>
       <Table<UnitListItem>
         size="small"
@@ -35,6 +35,7 @@ export default function UnitListModal({ open, onClose, title, description, units
             render: (s: string | null) =>
               s ? <Tag color={equipmentStatusColor[s]} variant="solid">{equipmentStatusLabel[s] ?? s}</Tag> : <Tag>Belum pernah terpantau</Tag>,
           },
+          { title: 'Lokasi Terakhir', dataIndex: 'location', render: (l: string | null) => l ?? '-' },
           { title: 'Data Terakhir', dataIndex: 'lastEventAt', render: (t: string | null) => (t ? formatDateTime(t) : '-') },
         ]}
       />

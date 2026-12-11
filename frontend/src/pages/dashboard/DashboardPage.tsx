@@ -5,10 +5,10 @@ import { Col, Row, Tag } from 'antd'
 import { Activity, Clock, Fuel, Gauge, MapPin, Package, Radio, Unplug, WifiOff, Route, Scale, ShieldCheck, Timer, Truck, TriangleAlert, Users, Wrench } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
-import { useDashboardData } from '@/hooks/useDashboardData'
+import { fleetKey, useDashboardData } from '@/hooks/useDashboardData'
 import { useLiveSocket } from '@/hooks/useLiveSocket'
 import { useSlotFilters } from '@/hooks/useSlotFilters'
-import { alertTypeColor, alertTypeLabel, brand, equipmentStatusColor } from '@/utils/colors'
+import { alertTypeColor, alertTypeLabel, brand, equipmentStatusColor, equipmentStatusLabel } from '@/utils/colors'
 import { formatNumber } from '@/utils/format'
 import { dayjs } from '@/utils/time'
 import SlotFilters from '@/components/filters/SlotFilters'
@@ -44,6 +44,8 @@ export default function DashboardPage() {
   const { kpi } = d
   // daftar unit yang sedang dibuka dari kartu Kondisi armada
   const [openList, setOpenList] = useState<'monitored' | 'online' | 'offline' | 'noData' | null>(null)
+  // daftar unit per tipe + status yang sedang dibuka dari kartu per tipe
+  const [fleetOpen, setFleetOpen] = useState<{ type: string; status: 'running' | 'idle' | 'stop' | 'breakdown' } | null>(null)
 
   const shiftText = d.shift ? `${d.shift.shift_name} (${d.shift.start_time}–${d.shift.end_time})` : 'Semua shift'
   const paColor = kpi.pa >= 90 ? brand.success : kpi.pa >= 75 ? brand.warning : brand.danger
@@ -83,7 +85,15 @@ export default function DashboardPage() {
           },
         ]}
       >
-        <FleetByType rows={d.byType} />
+        <FleetByType rows={d.byType} onSelect={(type, status) => setFleetOpen({ type, status })} />
+        <UnitListModal
+          open={!!fleetOpen}
+          onClose={() => setFleetOpen(null)}
+          title={fleetOpen ? `${d.byType.find((r) => r.type === fleetOpen.type)?.label ?? fleetOpen.type} · ${equipmentStatusLabel[fleetOpen.status]}` : ''}
+          description="Asset bertipe ini dengan kondisi live saat ini (Breakdown menimpa status operasi). Tidak mengikuti filter tanggal dan shift."
+          units={fleetOpen ? (d.fleetLists[fleetKey(fleetOpen.type, fleetOpen.status)] ?? []) : []}
+          emptyText="Tidak ada asset dengan kondisi ini"
+        />
         {LISTS.map((l) => (
           <UnitListModal
             key={l.key}
