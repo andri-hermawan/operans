@@ -95,6 +95,7 @@ export function useDashboardData(slot: Slot) {
         status: st,
         lastEventAt: s.event_time,
         location: s.segment_name,
+        operator: s.operator_name,
       })
     }
     for (const list of Object.values(m)) list.sort((a, b) => a.code.localeCompare(b.code))

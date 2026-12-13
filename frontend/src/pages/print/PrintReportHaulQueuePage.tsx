@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useCodeOf } from '@/hooks/useCodeOf'
 import { useShifts } from '@/hooks/useShifts'
 import { formatPlainDate } from '@/utils/format'
-import { HAUL_END_ZONES, HAUL_START_SEGMENT } from '@/utils/haulCycle'
+import { HAUL_END_LABEL, HAUL_START_SEGMENT } from '@/utils/haulCycle'
 import HaulQueueReport from '@/components/report/HaulQueueReport'
 
 import PrintFrame from './PrintFrame'
@@ -23,7 +23,7 @@ export default function PrintReportHaulQueuePage() {
     <PrintFrame
       title="Durasi Antrian Hauling"
       subtitle={(d) =>
-        `${HAUL_START_SEGMENT} → ${HAUL_END_ZONES.join(' / ')} · tanggal operasional ${formatPlainDate(d)} · ${shift ? `${shift.shift_name} (${shift.start_time}–${shift.end_time})` : 'Semua shift'}${equipmentId ? ` · ${codeOf(equipmentId)}` : ''}`
+        `${HAUL_START_SEGMENT} → ${HAUL_END_LABEL} · tanggal operasional ${formatPlainDate(d)} · ${shift ? `${shift.shift_name} (${shift.start_time}–${shift.end_time})` : 'Semua shift'}${equipmentId ? ` · ${codeOf(equipmentId)}` : ''}`
       }
       loading={false}
       ready={!loading}

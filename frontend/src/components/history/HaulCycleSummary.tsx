@@ -1,5 +1,5 @@
 // Durasi antrian hauling di atas daftar Position History: dari unit berhenti (speed 0) di Km 01+000 - 02+000
-// sampai keluar dari Stockpile Emplacement / TLS2 Zona 4. Satu baris per ritase. Aturan: utils/haulCycle.ts.
+// sampai keluar dari zona Stockpile (segmen Scrapper / Manual). Satu baris per ritase. Aturan: utils/haulCycle.ts.
 import { useMemo, useRef, useState } from 'react'
 import { message } from 'antd'
 import { ArrowRight, Camera, Hourglass, Loader2, Truck } from 'lucide-react'
@@ -52,7 +52,7 @@ export default function HaulCycleSummary({ rows, code, date, shiftCode, onSelect
         <div className={styles.headText}>
           <b>Durasi Antrian Hauling</b>
           <span className={styles.route}>
-            Km 01+000 - 02+000 <ArrowRight size={11} /> Stockpile / TLS2 Zona 4
+            Km 01+000 - 02+000 <ArrowRight size={11} /> Stockpile Scrapper / Manual
           </span>
         </div>
         <button type="button" className={styles.capture} onClick={capture} disabled={busy || cycles.length === 0} data-capture-ignore aria-label="Capture gambar" title="Capture gambar">

@@ -4,12 +4,15 @@ import { findHaulCycles, formatSeconds, type HaulPoint } from './haulCycle'
 
 const T0 = Date.UTC(2026, 10, 14, 0, 0, 0)
 let t = 0
+/** Segmen yang kategorinya Stockpile (sama dengan geo.zones); selain itu kategori lain (mis. Trase). */
+const STOCKPILE_SEGMENTS = ['Scrapper', 'Manual', 'Scrapper', 'TLS2 Zona 4']
 /** satu bacaan: dt detik setelah bacaan sebelumnya; speed bawaan 40 km/jam (bergerak). */
-const pt = (segment: string | null, vessel: string, dt = 3, speed = 40): HaulPoint => {
+const pt = (segment: string | null, vessel: string, dt = 3, speed = 40, category?: string | null): HaulPoint => {
   t += dt
-  return { event_time: new Date(T0 + t * 1000).toISOString(), segment_name: segment, vessel_status: vessel, speed_kph: speed }
+  const location_category = category !== undefined ? category : segment && STOCKPILE_SEGMENTS.includes(segment) ? 'Stockpile' : 'Trase'
+  return { event_time: new Date(T0 + t * 1000).toISOString(), segment_name: segment, location_category, vessel_status: vessel, speed_kph: speed }
 }
-const many = (n: number, segment: string | null, vessel: string, dt = 3, speed = 40) => Array.from({ length: n }, () => pt(segment, vessel, dt, speed))
+const many = (n: number, segment: string | null, vessel: string, dt = 3, speed = 40, category?: string | null) => Array.from({ length: n }, () => pt(segment, vessel, dt, speed, category))
 
 describe('findHaulCycles', () => {
   it('siklus lengkap: mulai saat speed 0, berakhir saat keluar zona (tanpa cek status empty)', () => {
@@ -20,9 +23,9 @@ describe('findHaulCycles', () => {
       ...many(10, 'Km 01+000 - 02+000', 'loaded', 60, 0), // antri 600 dtk (speed 0)
       ...many(10, 'Jembatan Timbang Km 01', 'loaded', 150, 0), // antri di jembatan timbang 1500 dtk
       ...many(3, 'Km 00+000 - 01+000', 'loaded'), // meninggalkan area antri
-      ...many(5, 'Stockpile Emplacement', 'loaded', 60, 2),
+      ...many(5, 'Scrapper', 'loaded', 60, 2),
       pt('Trase Workshop', 'loaded'), // 1 titik di tengah zona bukan "keluar"
-      ...many(3, 'Stockpile Emplacement', 'loaded', 60, 2),
+      ...many(3, 'Scrapper', 'loaded', 60, 2),
       ...many(4, 'Trase Emplacement', 'loaded'),
       ...many(5, 'Km 00+000 - 01+000', 'empty'),
     ]
@@ -44,7 +47,7 @@ describe('findHaulCycles', () => {
       ...many(1700, 'Km 01+000 - 02+000', 'loaded', 10, 0), // ±4,7 jam diam
       ...many(3, 'Km 00+000 - 01+000', 'loaded'),
       ...many(20, 'Trase Workshop', 'loaded', 60, 0),
-      ...many(20, 'Stockpile Emplacement', 'loaded', 60, 1),
+      ...many(20, 'Scrapper', 'loaded', 60, 1),
       ...many(4, 'Trase Workshop', 'loaded'), // keluar zona, tetap loaded (belum empty)
     ]
     const c = findHaulCycles(rows)
@@ -55,16 +58,30 @@ describe('findHaulCycles', () => {
 
   it('unit lewat tanpa berhenti: mulai dihitung dari saat masuk', () => {
     t = 0
-    const rows = [...many(4, 'Km 01+000 - 02+000', 'loaded'), ...many(3, 'Km 00+000 - 01+000', 'loaded'), ...many(4, 'Stockpile Emplacement', 'loaded', 60, 5), ...many(4, 'Trase Emplacement', 'empty')]
+    const rows = [...many(4, 'Km 01+000 - 02+000', 'loaded'), ...many(3, 'Km 00+000 - 01+000', 'loaded'), ...many(4, 'Scrapper', 'loaded', 60, 5), ...many(4, 'Trase Emplacement', 'empty')]
     const c = findHaulCycles(rows)
     expect(c).toHaveLength(1)
     expect(c[0].startIdx).toBe(c[0].entryIdx)
   })
 
-  it('TLS2 Zona 4 juga dianggap zona tujuan', () => {
+  it('segmen Manual (kategori Stockpile) juga dianggap zona tujuan', () => {
     t = 0
-    const rows = [...many(4, 'Km 01+000 - 02+000', 'loaded'), ...many(6, 'TLS2 Zona 4', 'loaded', 30), ...many(4, 'Trase Emplacement', 'empty')]
+    const rows = [...many(4, 'Km 01+000 - 02+000', 'loaded'), ...many(6, 'Manual', 'loaded', 30), ...many(4, 'Trase Emplacement', 'empty')]
     expect(findHaulCycles(rows)).toHaveLength(1)
+  })
+
+  it('zona Stockpile lain (Stockpile Emplacement, TLS2 Zona 4) bukan zona tujuan', () => {
+    t = 0
+    for (const other of ['Stockpile Emplacement', 'TLS2 Zona 4']) {
+      const rows = [...many(4, 'Km 01+000 - 02+000', 'loaded'), ...many(6, other, 'loaded', 30), ...many(4, 'Trase Emplacement', 'loaded')]
+      expect(findHaulCycles(rows)).toHaveLength(0)
+    }
+  })
+
+  it('nama Scrapper di kategori lain bukan zona tujuan', () => {
+    t = 0
+    const rows = [...many(4, 'Km 01+000 - 02+000', 'loaded'), ...many(6, 'Scrapper', 'loaded', 30, 2, 'Emplacement'), ...many(4, 'Trase Emplacement', 'loaded')]
+    expect(findHaulCycles(rows)).toHaveLength(0)
   })
 
   it('kedipan loaded 1–2 bacaan pada unit kosong tidak membuat siklus', () => {
@@ -86,7 +103,7 @@ describe('findHaulCycles', () => {
       ...many(8, 'Km 02+000 - 03+000', 'empty'), // kosong ≥ 5 bacaan → batal
       ...many(5, 'Km 02+000 - 03+000', 'empty'),
       ...many(4, 'Km 01+000 - 02+000', 'loaded'),
-      ...many(4, 'Stockpile Emplacement', 'loaded', 60),
+      ...many(4, 'Scrapper', 'loaded', 60),
       ...many(4, 'Trase Emplacement', 'loaded'),
     ]
     const c = findHaulCycles(rows)
@@ -96,7 +113,7 @@ describe('findHaulCycles', () => {
 
   it('data berakhir saat masih di dalam zona → ongoing', () => {
     t = 0
-    const rows = [...many(4, 'Km 01+000 - 02+000', 'loaded'), ...many(5, 'Stockpile Emplacement', 'loaded', 60)]
+    const rows = [...many(4, 'Km 01+000 - 02+000', 'loaded'), ...many(5, 'Scrapper', 'loaded', 60)]
     const c = findHaulCycles(rows)
     expect(c).toHaveLength(1)
     expect(c[0].ongoing).toBe(true)
@@ -108,7 +125,7 @@ describe('findHaulCycles', () => {
       ...many(4, 'Km 01+000 - 02+000', 'loaded', 3, 20),
       ...many(8, 'Km 01+000 - 02+000', 'loaded', 30, 0),
       ...many(3, 'Km 00+000 - 01+000', 'loaded'),
-      ...many(4, 'Stockpile Emplacement', 'loaded', 60),
+      ...many(4, 'Scrapper', 'loaded', 60),
       ...many(4, 'Trase Emplacement', 'empty'),
       ...many(6, 'Km 05+000 - 06+000', 'empty'),
     ]

@@ -93,6 +93,7 @@ export default function DashboardPage() {
           description="Asset bertipe ini dengan kondisi live saat ini (Breakdown menimpa status operasi). Tidak mengikuti filter tanggal dan shift."
           units={fleetOpen ? (d.fleetLists[fleetKey(fleetOpen.type, fleetOpen.status)] ?? []) : []}
           emptyText="Tidak ada asset dengan kondisi ini"
+          showOperator
         />
         {LISTS.map((l) => (
           <UnitListModal

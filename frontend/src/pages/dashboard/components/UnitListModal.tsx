@@ -13,9 +13,11 @@ interface Props {
   description: string
   units: UnitListItem[]
   emptyText?: string
+  /** Tampilkan kolom Operator (dipakai daftar Running / Idle / Stop / Breakdown). */
+  showOperator?: boolean
 }
 
-export default function UnitListModal({ open, onClose, title, description, units, emptyText = 'Tidak ada asset' }: Props) {
+export default function UnitListModal({ open, onClose, title, description, units, emptyText = 'Tidak ada asset', showOperator = false }: Props) {
   return (
     <Modal open={open} onCancel={onClose} footer={null} width={760} title={`${title} (${units.length})`} destroyOnHidden>
       <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>{description}</Typography.Paragraph>
@@ -35,6 +37,7 @@ export default function UnitListModal({ open, onClose, title, description, units
             render: (s: string | null) =>
               s ? <Tag color={equipmentStatusColor[s]} variant="solid">{equipmentStatusLabel[s] ?? s}</Tag> : <Tag>Belum pernah terpantau</Tag>,
           },
+          ...(showOperator ? [{ title: 'Operator', dataIndex: 'operator', render: (o: string | null | undefined) => o ?? '' }] : []),
           { title: 'Lokasi Terakhir', dataIndex: 'location', render: (l: string | null) => l ?? '-' },
           { title: 'Data Terakhir', dataIndex: 'lastEventAt', render: (t: string | null) => (t ? formatDateTime(t) : '-') },
         ]}

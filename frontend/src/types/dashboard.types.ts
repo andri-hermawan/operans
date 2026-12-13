@@ -15,6 +15,8 @@ export interface UnitListItem {
   lastEventAt: string | null
   /** Lokasi terakhir = nama segmen/zona peta dari data live terakhir; null = belum diketahui. */
   location: string | null
+  /** Nama operator dari setting operator (tanggal operasional + shift saat data terakhir); kosong bila tidak ada. */
+  operator?: string | null
 }
 
 export interface DashboardKpi {

@@ -1,5 +1,5 @@
 // Siklus antrian hauling: unit bermuatan (loaded) masuk Km 01+000 - 02+000, antri (speed 0), lalu keluar dari
-// Stockpile Emplacement / TLS2 Zona 4. Antrian terjadi di jalur ini, jadi hanya bagian ini yang dihitung.
+// zona tujuan (kategori Stockpile, segmen Scrapper atau Manual). Antrian terjadi di jalur ini, jadi hanya bagian ini yang dihitung.
 //
 // Aturan (analisa telemetry_events DT10346 18/11 dan DT10250 14/11, 2026-11-19):
 //  - Masuk  : ≥ 3 bacaan berturut-turut di Km 01+000 - 02+000 dengan vessel_status = loaded
@@ -15,7 +15,11 @@
 import type { Point } from '@/types/telemetry.types'
 
 export const HAUL_START_SEGMENT = 'Km 01+000 - 02+000'
-export const HAUL_END_ZONES = ['Stockpile Emplacement', 'TLS2 Zona 4']
+/** Zona tujuan = kategori zona "Stockpile" DAN segmen Scrapper atau Manual (zona Stockpile lain tidak dihitung). */
+export const HAUL_END_CATEGORY = 'Stockpile'
+export const HAUL_END_SEGMENTS = ['Scrapper', 'Manual']
+/** Teks tampilan untuk judul/subjudul laporan. */
+export const HAUL_END_LABEL = `${HAUL_END_CATEGORY} ${HAUL_END_SEGMENTS.join(' / ')}`
 export const HAUL_WAIT_SEGMENT = 'Jembatan Timbang Km 01'
 
 const ENTRY_CONFIRM = 3
@@ -24,7 +28,7 @@ const EXIT_CONFIRM = 3
 const EMPTY_ABORT = 5
 const MAX_SECONDS = 12 * 3600
 
-export type HaulPoint = Pick<Point, 'event_time' | 'segment_name' | 'vessel_status' | 'speed_kph'>
+export type HaulPoint = Pick<Point, 'event_time' | 'segment_name' | 'location_category' | 'vessel_status' | 'speed_kph'>
 
 export interface HaulCycle {
   /** indeks pada daftar masukan: mulai antri (speed 0), masuk Km 01–02, dan titik pertama di luar zona */
@@ -40,7 +44,7 @@ export interface HaulCycle {
 }
 
 const sec = (a: string, b: string) => (new Date(b).getTime() - new Date(a).getTime()) / 1000
-const inEnd = (p: HaulPoint) => !!p.segment_name && HAUL_END_ZONES.includes(p.segment_name)
+const inEnd = (p: HaulPoint) => p.location_category === HAUL_END_CATEGORY && !!p.segment_name && HAUL_END_SEGMENTS.includes(p.segment_name)
 const inQueueArea = (p: HaulPoint) => p.segment_name === HAUL_START_SEGMENT || p.segment_name === HAUL_WAIT_SEGMENT
 
 /** rows harus berurutan menurut waktu. */

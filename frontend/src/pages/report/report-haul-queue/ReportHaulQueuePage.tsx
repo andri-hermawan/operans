@@ -8,7 +8,7 @@ import { useOperationalDefaults } from '@/hooks/useOperationalDefaults'
 import { useShifts } from '@/hooks/useShifts'
 import { appUrl } from '@/utils/basePath'
 import { formatPlainDate } from '@/utils/format'
-import { HAUL_END_ZONES, HAUL_START_SEGMENT } from '@/utils/haulCycle'
+import { HAUL_END_LABEL, HAUL_START_SEGMENT } from '@/utils/haulCycle'
 import FilterBar from '@/components/filters/FilterBar'
 import BackToReports from '@/components/report/BackToReports'
 import HaulQueueReport from '@/components/report/HaulQueueReport'
@@ -26,7 +26,7 @@ export default function ReportHaulQueuePage() {
     <>
       <PageHeader
         title="Durasi Antrian Hauling"
-        subtitle={`${HAUL_START_SEGMENT} → ${HAUL_END_ZONES.join(' / ')}${f.date ? ` · tanggal operasional ${formatPlainDate(f.date)} · ${shiftName}` : ''}`}
+        subtitle={`${HAUL_START_SEGMENT} → ${HAUL_END_LABEL}${f.date ? ` · tanggal operasional ${formatPlainDate(f.date)} · ${shiftName}` : ''}`}
         extra={
           <>
             <BackToReports />

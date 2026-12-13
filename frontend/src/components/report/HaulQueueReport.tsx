@@ -1,5 +1,5 @@
 // Isi laporan Durasi Antrian Hauling (dipakai halaman laporan dan halaman cetak). Data & aturan sama dengan Position History
-// (utils/haulCycle.ts): dari unit berhenti di Km 01+000 - 02+000 sampai keluar dari Stockpile Emplacement / TLS2 Zona 4.
+// (utils/haulCycle.ts): dari unit berhenti di Km 01+000 - 02+000 sampai keluar dari zona Stockpile (segmen Scrapper / Manual).
 // Satu unit bisa punya 2–3 ritase dalam satu shift, jadi tabel dikelompokkan per unit (Asset ID) dengan ringkasan di kepala kelompoknya.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Empty, Progress, Tag } from 'antd'
