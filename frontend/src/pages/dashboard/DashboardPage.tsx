@@ -90,10 +90,10 @@ export default function DashboardPage() {
           open={!!fleetOpen}
           onClose={() => setFleetOpen(null)}
           title={fleetOpen ? `${d.byType.find((r) => r.type === fleetOpen.type)?.label ?? fleetOpen.type} · ${equipmentStatusLabel[fleetOpen.status]}` : ''}
-          description="Asset bertipe ini dengan kondisi live saat ini (Breakdown menimpa status operasi). Tidak mengikuti filter tanggal dan shift."
+          description="Asset bertipe ini dengan kondisi live saat ini (Breakdown menimpa status operasi); tidak mengikuti filter tanggal dan shift. Status Active dan Remarks dari Equipment Activation pada tanggal yang dipilih."
           units={fleetOpen ? (d.fleetLists[fleetKey(fleetOpen.type, fleetOpen.status)] ?? []) : []}
           emptyText="Tidak ada asset dengan kondisi ini"
-          showOperator
+          detailed
         />
         {LISTS.map((l) => (
           <UnitListModal

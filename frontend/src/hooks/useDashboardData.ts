@@ -10,6 +10,7 @@ import { shiftHours, toLocal } from '@/utils/time'
 import { useAlerts } from './useAlerts'
 import { useCodeOf } from './useCodeOf'
 import { useBreakdownDaily, useWeighbridgeDaily } from './useDailyReport'
+import { useEquipmentActivations } from './useEquipmentActivations'
 import { useEquipmentBreakdowns } from './useEquipmentBreakdowns'
 import { useEquipmentList } from './useEquipments'
 import { useFuelEvents } from './useFuelEvents'
@@ -48,6 +49,7 @@ export function useDashboardData(slot: Slot) {
   const wb = useWeighbridgeDaily({ from: slot.date, to: slot.date, shiftId })
   const bd = useBreakdownDaily({ from: slot.date, to: slot.date, shiftId })
   const breakdowns = useEquipmentBreakdowns(slot.date, shiftId)
+  const activations = useEquipmentActivations(slot.date)
 
   /** Jam tersedia per unit: panjang shift; semua shift = 24 jam. */
   const hoursAvailable = shift ? shiftHours(shift).length : 24
@@ -82,15 +84,20 @@ export function useDashboardData(slot: Slot) {
    */
   const fleetLists = useMemo(() => {
     const info = new Map(equipments.map((e) => [e.id, e]))
+    const activationOf = new Map((activations.data ?? []).map((a) => [a.equipment_code, a]))
     const m: Record<string, UnitListItem[]> = {}
     for (const s of states) {
       const eq = info.get(s.equipment_id)
       const type = eq?.equipment_type_code ?? ''
       if (!FLEET_TYPES.some((t) => t.code === type)) continue
       const st = s.is_breakdown ? 'breakdown' : (s.equipment_status ?? 'offline')
+      const code = codeOf(s.equipment_id)
+      const act = activationOf.get(code)
       ;(m[fleetKey(type, st)] ??= []).push({
         id: s.equipment_id,
-        code: codeOf(s.equipment_id),
+        code,
+        activation: act?.status ?? null,
+        remarks: act?.description ?? null,
         type: eq?.equipment_type ?? null,
         status: st,
         lastEventAt: s.event_time,
@@ -100,7 +107,7 @@ export function useDashboardData(slot: Slot) {
     }
     for (const list of Object.values(m)) list.sort((a, b) => a.code.localeCompare(b.code))
     return m
-  }, [states, equipments, codeOf])
+  }, [states, equipments, codeOf, activations.data])
 
   /**
    * Unit aktif yang tidak ada di telemetry_events pada tanggal + shift ini: aktivitas dihitung dari telemetry_events,

@@ -17,6 +17,10 @@ export interface UnitListItem {
   location: string | null
   /** Nama operator dari setting operator (tanggal operasional + shift saat data terakhir); kosong bila tidak ada. */
   operator?: string | null
+  /** Status Equipment Activation pada tanggal yang dipilih; kosong bila unit tidak punya catatan aktivasi. */
+  activation?: 'active' | 'inactive' | null
+  /** Keterangan (description) dari Equipment Activation. */
+  remarks?: string | null
 }
 
 export interface DashboardKpi {
