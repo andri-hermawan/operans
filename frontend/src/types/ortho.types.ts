@@ -13,6 +13,8 @@ export interface OrthoVersion {
   min_zoom: number
   max_zoom: number
   ext: string
+  /** Naikkan angkanya (mis. "2") setiap tile versi ini dibuat ulang, supaya browser membuang tile lama dari cache-nya. */
+  rev?: string
 }
 
 export interface OrthoIndex {
