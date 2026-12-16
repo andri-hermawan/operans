@@ -1,4 +1,4 @@
-// Report → Durasi Antrian Hauling. Filter: tanggal operasional, shift, unit. Isi laporan: components/report/HaulQueueReport.
+// Report → Unloading Cycle Duration. Filter: tanggal operasional, shift, unit. Isi laporan: components/report/HaulQueueReport.
 import { useState } from 'react'
 import { Button } from 'antd'
 import { Download, Printer } from 'lucide-react'
@@ -25,7 +25,7 @@ export default function ReportHaulQueuePage() {
   return (
     <>
       <PageHeader
-        title="Durasi Antrian Hauling"
+        title="Unloading Cycle Duration"
         subtitle={`${HAUL_START_SEGMENT} → ${HAUL_END_LABEL}${f.date ? ` · tanggal operasional ${formatPlainDate(f.date)} · ${shiftName}` : ''}`}
         extra={
           <>
@@ -38,7 +38,7 @@ export default function ReportHaulQueuePage() {
       <div style={{ marginBottom: 12 }}>
         <FilterBar fields={[{ type: 'date' }, { type: 'shift', allowAll: true }, { type: 'equipment' }]} values={f} onChange={set} />
       </div>
-      <HaulQueueReport date={f.date} shiftCode={f.shift} equipmentId={f.equipment} exportName={`durasi_antrian_hauling_${f.date}_${f.shift ?? 'semua-shift'}`} onExportState={setExp} />
+      <HaulQueueReport date={f.date} shiftCode={f.shift} equipmentId={f.equipment} exportName={`unloading_cycle_duration_${f.date}_${f.shift ?? 'semua-shift'}`} onExportState={setExp} />
     </>
   )
 }

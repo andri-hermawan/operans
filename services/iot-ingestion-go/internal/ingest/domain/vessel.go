@@ -165,7 +165,49 @@ func applyVesselStatus(prev *LiveState, e *Event) {
 	}
 }
 
-// ApplyVesselLate mengisi status muatan untuk data TERLAMBAT (alat sempat offline lalu mengirim ulang data lama).
+// VesselPoint = zona (ORIG_FID) dan status muatan pada SATU baris telemetry yang sudah tersimpan.
+type VesselPoint struct {
+	FID    *int32
+	Status *string
+}
+
+// ApplyVesselLateFrom mengisi status muatan data TERLAMBAT dari baris telemetry unit SEBELUM waktu data ini
+// (before = baris tersimpan terakhir yang lebih lama; nil = tidak ada).
+//
+// Mengapa bukan memakai acuan kondisi terakhir (ApplyVesselLate): data terlambat itu terjadi SEBELUM kondisi
+// terakhir, sedangkan acuan sudah maju ke zona yang lebih jauh. Zona data lama hampir selalu ber-FID lebih kecil dari
+// acuan itu, sehingga terbaca "FID turun = loaded" padahal unit masih kosong (status muatan berkedip loaded di tengah empty).
+// Dengan membandingkan ke baris sebelumnya pada waktunya sendiri, aturan naik/turun FID tetap berlaku di urutan yang benar.
+//
+//	zona & baris sebelumnya sama-sama di dalam peta (fid ≠ 0) → aturan naik/turun FID terhadap baris sebelumnya
+//	selain itu (salah satunya fid 0 / tanpa posisi)           → ikut status baris sebelumnya
+func ApplyVesselLateFrom(before *VesselPoint, e *Event) {
+	if !hasVesselLogic(e) {
+		e.VesselStatus = NonDumpVessel(e)
+		return
+	}
+	var prevStatus *string
+	if before != nil && before.Status != nil && (*before.Status == VesselLoaded || *before.Status == VesselEmpty) {
+		prevStatus = before.Status
+	}
+	var status string
+	switch {
+	case e.GeofenceFID != nil && *e.GeofenceFID != 0 && before != nil && before.FID != nil && *before.FID != 0:
+		status = VesselStatus(*e.GeofenceFID, before.FID, prevStatus, operationOf(e))
+	case prevStatus != nil:
+		status = *prevStatus
+	default:
+		var fid int32
+		if e.GeofenceFID != nil {
+			fid = *e.GeofenceFID
+		}
+		status = VesselStatus(fid, nil, nil, operationOf(e))
+	}
+	e.VesselStatus = &status
+}
+
+// ApplyVesselLate mengisi status muatan untuk data TERLAMBAT (alat sempat offline lalu mengirim ulang data lama)
+// tanpa baris pembanding (cadangan bila ApplyVesselLateFrom tidak bisa dipakai, mis. database tidak terjangkau).
 // Urutan data ini tidak diketahui, jadi acuan "zona terakhir di dalam" dipakai apa adanya dan TIDAK diperbarui
 // (kondisi terakhir unit tidak boleh terganggu data lama). Hasilnya perkiraan, tetapi kolom tidak pernah kosong.
 func ApplyVesselLate(prev *LiveState, e *Event) {

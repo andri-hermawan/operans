@@ -11,6 +11,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -59,6 +60,28 @@ RETURNING id, created_at`
 type Saved struct {
 	ID         int64     // iot.telemetry_events.id
 	ReceivedAt time.Time // created_at = waktu diterima server
+}
+
+// PreviousVessel = zona (ORIG_FID) & status muatan baris telemetry unit terakhir SEBELUM waktu `before`; nil bila tidak ada.
+// Dibatasi 6 jam ke belakang (tabel besar; data terlambat yang lebih tua dari itu jarang dan cukup diperkirakan).
+func (r *Repository) PreviousVessel(ctx context.Context, equipmentID uuid.UUID, before time.Time) (*domain.VesselPoint, error) {
+	var vp domain.VesselPoint
+	err := r.pool.QueryRow(ctx, `
+		SELECT geofence_fid, vessel_status
+		  FROM iot.telemetry_events
+		 WHERE equipment_id = @equipment_id AND event_time < @before AND event_time >= @from
+		   AND vessel_status IS NOT NULL
+		 ORDER BY event_time DESC
+		 LIMIT 1`,
+		pgx.NamedArgs{"equipment_id": equipmentID, "before": before.UTC(), "from": before.UTC().Add(-6 * time.Hour)},
+	).Scan(&vp.FID, &vp.Status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &vp, nil
 }
 
 // InsertEvent menyimpan event milik alat dev.

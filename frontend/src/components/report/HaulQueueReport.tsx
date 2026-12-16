@@ -1,11 +1,11 @@
-// Isi laporan Durasi Antrian Hauling (dipakai halaman laporan dan halaman cetak). Data & aturan sama dengan Position History
+// Isi laporan Unloading Cycle Duration (dipakai halaman laporan dan halaman cetak). Data & aturan sama dengan Position History
 // (utils/haulCycle.ts): dari unit berhenti di Km 01+000 - 02+000 sampai keluar dari zona Stockpile (segmen Scrapper / Manual).
 // Satu unit bisa punya 2–3 ritase dalam satu shift, jadi tabel dikelompokkan per unit (Asset ID) dengan ringkasan di kepala kelompoknya.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Empty, Progress, Tag } from 'antd'
 
 import { useEquipmentList } from '@/hooks/useEquipments'
-import { useHaulQueueReport, type QueueCycle } from '@/hooks/useHaulQueueReport'
+import { HAUL_FINDER, useHaulQueueReport, type QueueCycle, type QueueFinder } from '@/hooks/useHaulQueueReport'
 import { useShifts } from '@/hooks/useShifts'
 import { brand } from '@/utils/colors'
 import type { ExcelSheet } from '@/types/excel.types'
@@ -16,7 +16,22 @@ import { formatSeconds } from '@/utils/haulCycle'
 
 type ExportRow = { code: string; n: number; c: QueueCycle }
 
+/** Teks yang berbeda antar laporan yang memakai tabel ini. */
+export interface QueueLabels {
+  sheetName: string
+  /** judul kolom waktu akhir, mis. "Keluar Zona" */
+  endHeader: string
+  ongoing: string
+  empty: string
+}
+export const UNLOADING_LABELS: QueueLabels = { sheetName: 'Unloading Cycle Duration', endHeader: 'Keluar Zona', ongoing: 'masih di zona', empty: 'Tidak ada unloading cycle pada tanggal ini' }
+
+export const WEIGHBRIDGE_LABELS: QueueLabels = { sheetName: 'Weighbridge Queue Duration', endHeader: 'Selesai Timbang', ongoing: 'masih antri', empty: 'Tidak ada antrian timbangan pada tanggal ini' }
+
 interface Props {
+  /** cara mencari siklus; bawaan = siklus bongkar (Unloading Cycle Duration) */
+  finder?: QueueFinder
+  labels?: QueueLabels
   date?: string
   shiftCode?: string
   /** id unit yang dipilih; kosong = semua Dump Truck aktif */
@@ -41,7 +56,7 @@ const Stat = ({ label, value, hint }: { label: string; value: string; hint?: str
   </div>
 )
 
-export default function HaulQueueReport({ date, shiftCode, equipmentId, onLoadingChange, exportName, onExportState }: Props) {
+export default function HaulQueueReport({ finder = HAUL_FINDER, labels = UNLOADING_LABELS, date, shiftCode, equipmentId, onLoadingChange, exportName, onExportState }: Props) {
   const [exporting, setExporting] = useState(false)
   const { data: equipment = [] } = useEquipmentList(false)
   const { data: shifts = [] } = useShifts()
@@ -54,7 +69,7 @@ export default function HaulQueueReport({ date, shiftCode, equipmentId, onLoadin
         .sort((a, b) => a.equipment_code.localeCompare(b.equipment_code, undefined, { numeric: true })),
     [equipment, equipmentId],
   )
-  const { results, done, total, loading } = useHaulQueueReport(date, shiftCode, units)
+  const { results, done, total, loading } = useHaulQueueReport(date, shiftCode, units, finder)
 
   // Urut dari "Mulai Antri" paling awal: ritase di dalam unit menurut waktu mulai, dan unit menurut ritase pertamanya
   // (waktu penuh, jadi shift malam yang melewati tengah malam tetap berurutan benar).
@@ -82,7 +97,7 @@ export default function HaulQueueReport({ date, shiftCode, equipmentId, onLoadin
     try {
       const rows: ExportRow[] = groups.flatMap((g) => g.cycles.map((c, n) => ({ code: g.equipment.equipment_code, n: n + 1, c })))
       const sheet: ExcelSheet<ExportRow> = {
-          name: 'Durasi Antrian',
+          name: labels.sheetName,
           rows,
           columns: [
             { header: 'Tanggal Operasional', value: () => formatPlainDate(date) },
@@ -90,10 +105,12 @@ export default function HaulQueueReport({ date, shiftCode, equipmentId, onLoadin
             { header: 'Ritase', value: (r) => r.n },
             { header: 'Shift', value: (r) => shiftName(r.c.shiftCode) },
             { header: 'Mulai Antri', value: (r) => formatTime(r.c.start) },
-            { header: 'Keluar Zona', value: (r) => formatTime(r.c.end) },
+            { header: 'Lokasi Awal', value: (r) => r.c.startSegment ?? '' },
+            { header: labels.endHeader, value: (r) => formatTime(r.c.end) },
+            { header: 'Lokasi Akhir', value: (r) => r.c.endSegment ?? '' },
             { header: 'Durasi', value: (r) => formatSeconds(r.c.seconds) },
             { header: 'Durasi (menit)', numFmt: '0.0', value: (r) => Math.round((r.c.seconds / 60) * 10) / 10 },
-            { header: 'Keterangan', value: (r) => (r.c.ongoing ? 'masih di zona' : '') },
+            { header: 'Keterangan', value: (r) => (r.c.ongoing ? labels.ongoing : '') },
           ],
       }
       await downloadExcel(exportName, [sheet as ExcelSheet<unknown>])
@@ -130,7 +147,7 @@ export default function HaulQueueReport({ date, shiftCode, equipmentId, onLoadin
 
       {!groups.length ? (
         <div style={{ background: '#fff', border, borderRadius: 12, padding: 32 }}>
-          <Empty description={loading ? 'Memuat data…' : 'Tidak ada antrian hauling pada tanggal ini'} />
+          <Empty description={loading ? 'Memuat data…' : labels.empty} />
         </div>
       ) : (
         <div style={{ background: '#fff', border, borderRadius: 12, overflowX: 'auto' }}>
@@ -141,21 +158,19 @@ export default function HaulQueueReport({ date, shiftCode, equipmentId, onLoadin
                 <th style={{ ...th, textAlign: 'center' }}>Ritase</th>
                 <th style={th}>Shift</th>
                 <th style={th}>Mulai Antri</th>
-                <th style={th}>Keluar Zona</th>
+                <th style={th}>Lokasi Awal</th>
+                <th style={th}>{labels.endHeader}</th>
+                <th style={th}>Lokasi Akhir</th>
                 <th style={{ ...th, textAlign: 'right' }}>Durasi</th>
               </tr>
             </thead>
             {groups.map((g) => {
               const cs = g.cycles
-              const total = cs.reduce((s, c) => s + c.seconds, 0)
               return (
                 <tbody key={g.equipment.id}>
                   <tr>
-                    <td colSpan={6} style={{ ...td, background: '#e5e7eb', fontWeight: 700 }}>
-                      <span style={{ marginRight: 16 }}>{g.equipment.equipment_code}</span>
-                      <span style={{ fontWeight: 500, color: '#475569' }}>
-                        {cs.length} ritase · total {formatSeconds(total)} · rata-rata {formatSeconds(total / cs.length)} · terlama {formatSeconds(Math.max(...cs.map((c) => c.seconds)))}
-                      </span>
+                    <td colSpan={8} style={{ ...td, background: '#e5e7eb', fontWeight: 700 }}>
+                      {g.equipment.equipment_code}
                     </td>
                   </tr>
                   {cs.map((c, n) => (
@@ -164,9 +179,11 @@ export default function HaulQueueReport({ date, shiftCode, equipmentId, onLoadin
                       <td style={{ ...td, textAlign: 'center' }}>{n + 1}</td>
                       <td style={td}>{shiftName(c.shiftCode)}</td>
                       <td style={td}>{formatTime(c.start)}</td>
+                      <td style={td}>{c.startSegment ?? '-'}</td>
                       <td style={td}>
-                        {formatTime(c.end)} {c.ongoing && <Tag color="warning" style={{ marginLeft: 6 }}>masih di zona</Tag>}
+                        {formatTime(c.end)} {c.ongoing && <Tag color="warning" style={{ marginLeft: 6 }}>{labels.ongoing}</Tag>}
                       </td>
+                      <td style={td}>{c.endSegment ?? '-'}</td>
                       <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{formatSeconds(c.seconds)}</td>
                     </tr>
                   ))}

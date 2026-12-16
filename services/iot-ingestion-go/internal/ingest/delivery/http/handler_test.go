@@ -90,6 +90,10 @@ func (m *memStore) InsertGeofenceEvent(context.Context, *domain.GeofenceEvent) e
 func (m *memStore) InsertAlert(context.Context, *domain.Alert) error         { return nil }
 func (m *memStore) InsertFuelEvent(context.Context, *domain.FuelEvent) error { return nil }
 
+func (m *memStore) PreviousVessel(context.Context, uuid.UUID, time.Time) (*domain.VesselPoint, error) {
+	return nil, nil
+}
+
 func (m *memStore) CloseAlert(context.Context, uuid.UUID, string, time.Time) (*domain.Alert, error) {
 	return nil, nil
 }

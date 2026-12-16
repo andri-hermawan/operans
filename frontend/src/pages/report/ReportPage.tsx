@@ -50,7 +50,8 @@ const GROUPS: { title: string; items: ReportMenuItem[] }[] = [
       { path: '/report/report-production-daily', title: 'Production', desc: 'Total produksi (ton)', icon: ic(Gauge) },
       { path: '/report/report-breakdown-daily', title: 'Breakdown', desc: 'Jam breakdown per unit', icon: ic(Wrench) },
       { path: '/report/report-pa-daily', title: 'Physical Availability', desc: 'PA % per unit per hari', icon: ic(CalendarCheck) },
-      { path: '/report/report-haul-queue', title: 'Durasi Antrian Hauling', desc: 'Lama antri tiap ritase per unit (dari Position History)', icon: ic(Hourglass) },
+      { path: '/report/report-haul-queue', title: 'Unloading Cycle Duration', desc: 'Durasi siklus dari antrian di Km 01+000 - 02+000 sd selesai bongkar di Stockpile', icon: ic(Hourglass) },
+      { path: '/report/report-weighbridge-queue', title: 'Weighbridge Queue Duration', desc: 'Durasi antrian dari Km 01+000 - 02+000 sd selesai menimbang di Jembatan Timbang', icon: ic(Hourglass) },
       { path: '/report/report-ritase-distance', title: 'Ritase Based On Distance', desc: 'Ritase per unit: siklus penuh kembali ke segmen awal dengan status muatan sama', icon: ic(Hourglass) },
       { path: '/report/equipment-shift-performance', title: 'Equipment Shift Performance', desc: 'Kinerja tiap unit dalam satu shift', icon: ic(Gauge), roles: ['superadmin', 'admin'] },
     ],
@@ -90,8 +91,9 @@ export default function ReportHub() {
             <Typography.Title level={5} style={{ color: brand.primaryDark }}>{g.title}</Typography.Title>
             <Row gutter={[12, 12]}>
               {items.map((i) => (
-                <Col key={`${i.path}-${i.title}`}xs={24} sm={12} lg={8} xl={6}>
-                  <Card hoverable size="small" onClick={() => navigate(i.path)} style={{ height: '100%' }}>
+                // Col flex + Card melebar: semua kartu dalam satu baris sama tinggi, berapa pun panjang deskripsinya
+                <Col key={`${i.path}-${i.title}`} xs={24} sm={12} lg={8} xl={6} style={{ display: 'flex' }}>
+                  <Card hoverable size="small" onClick={() => navigate(i.path)} style={{ width: '100%' }}>
                     <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                       {i.icon}
                       <div>

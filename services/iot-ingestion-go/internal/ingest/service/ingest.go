@@ -37,6 +37,9 @@ type Store interface {
 	CloseAlert(ctx context.Context, equipmentID uuid.UUID, alertType string, endedAt time.Time) (*domain.Alert, error)
 	ExtendAlert(ctx context.Context, equipmentID uuid.UUID, alertType string, startedAt, endedAt time.Time, fuelDelta *float64) (*domain.Alert, error)
 	InsertFuelEvent(ctx context.Context, f *domain.FuelEvent) error
+	// PreviousVessel = zona & status muatan baris tersimpan terakhir unit SEBELUM waktu before (nil bila tidak ada);
+	// dipakai untuk data terlambat.
+	PreviousVessel(ctx context.Context, equipmentID uuid.UUID, before time.Time) (*domain.VesselPoint, error)
 }
 
 // LiveStates = penyimpan kondisi terakhir per equipment (dipenuhi *service.Cache milik fitur livestate).
@@ -178,7 +181,7 @@ func (s *Ingest) Handle(ctx context.Context, dev *devicedomain.Device, e *domain
 	} else {
 		// data terlambat: status muatan diperkirakan dari kondisi terakhir (tidak mengubahnya); selisih fuel & kejadian
 		// dibiarkan kosong (urutannya tidak diketahui)
-		domain.ApplyVesselLate(prev, e)
+		s.applyVesselLate(ctx, dev, prev, e)
 		domain.FuelLitersOnly(cal, e)
 	}
 
@@ -209,6 +212,20 @@ func (s *Ingest) Handle(ctx context.Context, dev *devicedomain.Device, e *domain
 		res.Alerts = append(res.Alerts, s.durationAlerts(ctx, owner, e, saved.ID, alertOut, rules)...)
 	}
 	return res, nil
+}
+
+// applyVesselLate = status muatan data terlambat: dibandingkan dengan baris tersimpan SEBELUM waktunya
+// (lihat domain.ApplyVesselLateFrom). Bila baris itu tidak bisa dibaca, jatuh ke perkiraan dari kondisi terakhir.
+func (s *Ingest) applyVesselLate(ctx context.Context, dev *devicedomain.Device, prev *domain.LiveState, e *domain.Event) {
+	if dev.EquipmentID != nil {
+		before, err := s.repo.PreviousVessel(ctx, *dev.EquipmentID, e.EventTime)
+		if err == nil {
+			domain.ApplyVesselLateFrom(before, e)
+			return
+		}
+		slog.Warn("baca baris sebelumnya untuk data terlambat gagal; memakai perkiraan", "equipment_id", *dev.EquipmentID, "err", err)
+	}
+	domain.ApplyVesselLate(prev, e)
 }
 
 // alertCount = jumlah alert unit pada tanggal operasional + shift data ini: lanjut dari kondisi sebelumnya bila

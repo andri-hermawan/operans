@@ -44,13 +44,13 @@ export default function HaulCycleSummary({ rows, code, date, shiftCode, onSelect
   }
 
   return (
-    <section ref={ref} className={styles.card} aria-label="Durasi antrian hauling">
+    <section ref={ref} className={styles.card} aria-label="Unloading cycle duration">
       <header className={styles.head}>
         <span className={styles.headIcon}>
           <Hourglass size={18} />
         </span>
         <div className={styles.headText}>
-          <b>Durasi Antrian Hauling</b>
+          <b>Unloading Cycle Duration</b>
           <span className={styles.route}>
             Km 01+000 - 02+000 <ArrowRight size={11} /> Stockpile Scrapper / Manual
           </span>

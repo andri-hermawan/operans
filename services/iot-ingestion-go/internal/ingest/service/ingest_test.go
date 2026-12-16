@@ -20,6 +20,7 @@ type fakeStore struct {
 	geofence []domain.GeofenceEvent
 	alerts   []domain.Alert
 	fuel     []domain.FuelEvent
+	before   *domain.VesselPoint // jawaban PreviousVessel (baris sebelum data terlambat)
 }
 
 func (f *fakeStore) InsertGeofenceEvent(_ context.Context, g *domain.GeofenceEvent) error {
@@ -210,6 +211,10 @@ func (f *fakeStore) InsertAlert(_ context.Context, a *domain.Alert) error {
 func (f *fakeStore) InsertFuelEvent(_ context.Context, fe *domain.FuelEvent) error {
 	f.fuel = append(f.fuel, *fe)
 	return nil
+}
+
+func (f *fakeStore) PreviousVessel(context.Context, uuid.UUID, time.Time) (*domain.VesselPoint, error) {
+	return f.before, nil
 }
 
 func (f *fakeEnricher) Calibration(*uuid.UUID) *domain.Calibration  { return nil }

@@ -1,4 +1,4 @@
-// Halaman cetak Durasi Antrian Hauling (pratinjau ?preview=1 dari tombol "Cetak / PDF": ?date&shift&equipment).
+// Halaman cetak Unloading Cycle Duration (pratinjau ?preview=1 dari tombol "Cetak / PDF": ?date&shift&equipment).
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -21,7 +21,7 @@ export default function PrintReportHaulQueuePage() {
   const shift = shifts.find((s) => s.shift_code === shiftCode)
   return (
     <PrintFrame
-      title="Durasi Antrian Hauling"
+      title="Unloading Cycle Duration"
       subtitle={(d) =>
         `${HAUL_START_SEGMENT} → ${HAUL_END_LABEL} · tanggal operasional ${formatPlainDate(d)} · ${shift ? `${shift.shift_name} (${shift.start_time}–${shift.end_time})` : 'Semua shift'}${equipmentId ? ` · ${codeOf(equipmentId)}` : ''}`
       }
