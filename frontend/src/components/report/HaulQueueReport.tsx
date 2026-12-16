@@ -14,7 +14,7 @@ import { downloadExcel } from '@/utils/excel'
 import { formatNumber, formatPlainDate, formatTime } from '@/utils/format'
 import { formatSeconds } from '@/utils/haulCycle'
 
-type ExportRow = { code: string; n: number; c: QueueCycle }
+type ExportRow = { code: string; c: QueueCycle }
 
 /** Teks yang berbeda antar laporan yang memakai tabel ini. */
 export interface QueueLabels {
@@ -95,14 +95,13 @@ export default function HaulQueueReport({ finder = HAUL_FINDER, labels = UNLOADI
     if (!exportName) return
     setExporting(true)
     try {
-      const rows: ExportRow[] = groups.flatMap((g) => g.cycles.map((c, n) => ({ code: g.equipment.equipment_code, n: n + 1, c })))
+      const rows: ExportRow[] = groups.flatMap((g) => g.cycles.map((c) => ({ code: g.equipment.equipment_code, c })))
       const sheet: ExcelSheet<ExportRow> = {
           name: labels.sheetName,
           rows,
           columns: [
             { header: 'Tanggal Operasional', value: () => formatPlainDate(date) },
             { header: 'Asset ID', value: (r) => r.code },
-            { header: 'Ritase', value: (r) => r.n },
             { header: 'Shift', value: (r) => shiftName(r.c.shiftCode) },
             { header: 'Mulai Antri', value: (r) => formatTime(r.c.start) },
             { header: 'Lokasi Awal', value: (r) => r.c.startSegment ?? '' },
@@ -140,8 +139,8 @@ export default function HaulQueueReport({ finder = HAUL_FINDER, labels = UNLOADI
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
         <Stat label="Unit dengan antrian" value={formatNumber(groups.length)} hint={`dari ${formatNumber(total)} unit dicek`} />
-        <Stat label="Total ritase" value={formatNumber(all.length)} />
-        <Stat label="Rata-rata durasi" value={all.length ? formatSeconds(sum / all.length) : '-'} hint="per ritase" />
+        <Stat label="Total data" value={formatNumber(all.length)} />
+        <Stat label="Rata-rata durasi" value={all.length ? formatSeconds(sum / all.length) : '-'} hint="per data" />
         <Stat label="Antrian terlama" value={all.length ? formatSeconds(longest) : '-'} />
       </div>
 
@@ -155,7 +154,6 @@ export default function HaulQueueReport({ finder = HAUL_FINDER, labels = UNLOADI
             <thead>
               <tr>
                 <th style={th}>Asset ID</th>
-                <th style={{ ...th, textAlign: 'center' }}>Ritase</th>
                 <th style={th}>Shift</th>
                 <th style={th}>Mulai Antri</th>
                 <th style={th}>Lokasi Awal</th>
@@ -169,14 +167,13 @@ export default function HaulQueueReport({ finder = HAUL_FINDER, labels = UNLOADI
               return (
                 <tbody key={g.equipment.id}>
                   <tr>
-                    <td colSpan={8} style={{ ...td, background: '#e5e7eb', fontWeight: 700 }}>
+                    <td colSpan={7} style={{ ...td, background: '#e5e7eb', fontWeight: 700 }}>
                       {g.equipment.equipment_code}
                     </td>
                   </tr>
-                  {cs.map((c, n) => (
+                  {cs.map((c) => (
                     <tr key={c.startIdx}>
                       <td style={{ ...td, color: '#64748b' }}>{g.equipment.equipment_code}</td>
-                      <td style={{ ...td, textAlign: 'center' }}>{n + 1}</td>
                       <td style={td}>{shiftName(c.shiftCode)}</td>
                       <td style={td}>{formatTime(c.start)}</td>
                       <td style={td}>{c.startSegment ?? '-'}</td>
