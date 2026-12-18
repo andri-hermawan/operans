@@ -1,17 +1,20 @@
-// Antrian timbangan (Weighbridge Queue Duration): dari unit bermuatan masuk Km 01+000 - 02+000 sampai selesai menimbang.
-// Mengikuti Unloading Cycle Duration: masuk, mulai antri (termasuk berhenti di Jembatan Timbang Km 01), pembatalan, dan
-// breakdown memakai mesin yang SAMA (queueCycle.ts); yang berbeda hanya titik akhirnya:
-//  - Jembatan Timbang Km 00 : tempat menimbang yang wajib; antrian berhenti saat unit keluar dari segmen ini.
-//  - Jembatan Timbang Km 01 : speed ≥ 10 = hanya lewat, antrian belum berhenti. Speed < 10 (≥ 2 bacaan berturut-turut)
-//             = unit menimbang di sini; antrian berhenti saat unit keluar dari segmen ini.
+// Antrian timbangan (Weighbridge Queue Duration): dari unit bermuatan berhenti (speed 0) di Km 01+000 - 02+000
+// sampai selesai menimbang. Masuk, pembatalan, dan breakdown memakai mesin yang sama dengan Unloading Cycle Duration
+// (queueCycle.ts); yang khusus di sini:
+//  - Mulai antri : speed 0 (≥ 2 bacaan berturut-turut) di Km 01+000 - 02+000. Unit yang lewat lancar tanpa berhenti
+//                  tetap dicatat (mulai = waktu masuk). Berhenti di Muatan KM 01+300 tidak memulai antrian.
+//  - Masih berlangsung : unit yang belum sampai tempat timbang / belum keluar saat data berakhir tetap ditampilkan.
+//  - Jembatan Timbang Km 00 : tempat menimbang normal; selesai saat unit keluar dari segmen ini.
+//  - Muatan KM 01+300       : hanya by case. Speed < 10 (≥ 2 bacaan berturut-turut) = unit menimbang di sini; selesai
+//                  saat unit keluar dari segmen ini. Speed ≥ 10 = hanya lewat, antrian belum berhenti.
 import { findQueueCycles, QUEUE_ENTRY_SEGMENT, type EndTracker, type HaulCycle, type QueuePoint } from './queueCycle'
 
 export type { QueuePoint }
 
 export const WB_QUEUE_SEGMENT = QUEUE_ENTRY_SEGMENT
-export const WB_KM01_SEGMENT = 'Jembatan Timbang Km 01'
+export const WB_KM01_SEGMENT = 'Muatan KM 01+300'
 export const WB_KM00_SEGMENT = 'Jembatan Timbang Km 00'
-/** Di Jembatan Timbang Km 01, speed di bawah angka ini dianggap menimbang (di atasnya hanya lewat). */
+/** Di Muatan KM 01+300, speed di bawah angka ini dianggap menimbang (di atasnya hanya lewat). */
 export const WB_KM01_WEIGH_SPEED = 10
 /** Teks tampilan untuk subjudul laporan. */
 export const WB_LABEL = `${WB_QUEUE_SEGMENT} → ${WB_KM00_SEGMENT} (atau ${WB_KM01_SEGMENT} bila menimbang di sana)`
@@ -21,7 +24,7 @@ const EXIT_CONFIRM = 2
 
 /** Akhir antrian timbangan: tiba di tempat timbang yang dipakai, lalu keluar dari segmen itu. */
 function weighbridgeEndTracker(): EndTracker {
-  let slow = 0 // bacaan berturut-turut speed < 10 di Jembatan Timbang Km 01
+  let slow = 0 // bacaan berturut-turut speed < 10 di Muatan KM 01+300
   let weighedKm01 = false
   let km00 = false
   let lastIn = -1 // bacaan terakhir di segmen tempat timbang yang sedang dilalui
@@ -64,6 +67,6 @@ function weighbridgeEndTracker(): EndTracker {
 
 /** rows harus berurutan menurut waktu. */
 export function findWeighbridgeQueues(rows: QueuePoint[]): HaulCycle[] {
-  // segmen antri sama dengan Unloading Cycle Duration (Km 01+000 - 02+000 dan Jembatan Timbang Km 01)
-  return findQueueCycles(rows, { queueSegments: [WB_QUEUE_SEGMENT, WB_KM01_SEGMENT], newEnd: weighbridgeEndTracker })
+  // antrian dimulai oleh speed 0 di Km 01+000 - 02+000 (atau waktu masuk bila lewat lancar); yang masih berlangsung ditampilkan
+  return findQueueCycles(rows, { queueSegments: [WB_QUEUE_SEGMENT], newEnd: weighbridgeEndTracker, includePending: true })
 }

@@ -143,6 +143,23 @@ func TestAlertMessageTanggalOperasional(t *testing.T) {
 	}
 }
 
+// Alert fuel mesin mati: waktu di pesan = saat terdeteksi (mesin hidup lagi), awal periode ditulis terpisah.
+func TestAlertMessageFuelWaktuTerdeteksi(t *testing.T) {
+	a := alert()
+	wib := time.FixedZone("WIB", 7*3600)
+	end := time.Date(2026, 12, 18, 13, 45, 14, 0, wib)
+	shift, op := "SHIFT_1", "2026-12-18"
+	a.AlertType = ingestdomain.AlertFuelDecreaseEngineOff
+	a.StartedAt, a.EndedAt = time.Date(2026, 12, 16, 16, 14, 47, 0, wib), &end
+	a.ShiftCode, a.OperationalDate = &shift, &op
+	msg := domain.AlertMessage(a, "DT10300", "Coal Hauling Road", wib)
+	for _, want := range []string{"Waktu     : 18-12-2026 13:45 WIB (SHIFT_1)", "Mesin mati: 16-12-2026 16:14 WIB"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("pesan tidak memuat %q:\n%s", want, msg)
+		}
+	}
+}
+
 func TestCobaUlangLaluGagal(t *testing.T) {
 	calls := 0
 	wa := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -80,7 +80,17 @@ func AlertMessage(a ingestdomain.Alert, equipmentCode, projectName string, loc *
 	if a.ShiftCode != nil {
 		shift = " (" + *a.ShiftCode + ")"
 	}
-	t := a.StartedAt.In(loc)
+	// Alert fuel = kejadian sesaat yang baru TERDETEKSI di akhir periode (mesin hidup lagi / fuel turun); started_at hanya
+	// awal periodenya (bisa berhari-hari lalu). Tanggal operasional & shift milik data pendeteksi, jadi jamnya juga.
+	// Alert speed/off-track memakai awal kejadian.
+	at, periodStart := a.StartedAt, ""
+	if strings.HasPrefix(a.AlertType, "fuel_") && a.EndedAt != nil {
+		at = *a.EndedAt
+		if a.AlertType == ingestdomain.AlertFuelDecreaseEngineOff && a.StartedAt.Before(at.Add(-time.Minute)) {
+			periodStart = a.StartedAt.In(loc).Format("02-01-2006 15:04 MST")
+		}
+	}
+	t := at.In(loc)
 	lines := []string{
 		"⚠️ OPERANS ALERT – " + name,
 		"Equipment : " + orDash(equipmentCode),
@@ -98,6 +108,9 @@ func AlertMessage(a ingestdomain.Alert, equipmentCode, projectName string, loc *
 		"Operator  : "+orDash(deref(a.OperatorName)),
 		"Waktu     : "+operationalDay(a.OperationalDate, t)+" "+t.Format("15:04 MST")+shift,
 	)
+	if periodStart != "" {
+		lines = append(lines, "Mesin mati: "+periodStart)
+	}
 	if a.Latitude != nil && a.Longitude != nil {
 		lines = append(lines, fmt.Sprintf("Lokasi    : https://maps.google.com/?q=%v,%v", *a.Latitude, *a.Longitude))
 	}

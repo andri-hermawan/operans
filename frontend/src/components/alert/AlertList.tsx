@@ -12,7 +12,7 @@ import { useFilters } from '@/hooks/useFilters'
 import { useOperationalDefaults } from '@/hooks/useOperationalDefaults'
 import { useShifts } from '@/hooks/useShifts'
 import { alertTypeColor, alertTypeLabel, vesselStatusColor, vesselStatusLabel } from '@/utils/colors'
-import { formatNumber, formatTime, minutesBetween } from '@/utils/format'
+import { formatNumber, formatDateTime, minutesBetween } from '@/utils/format'
 import FilterBar from '@/components/filters/FilterBar'
 import { col } from '@/components/table/columns'
 import DataTable from '@/components/table/DataTable'
@@ -48,8 +48,9 @@ export default function AlertList({ types, title = 'Abnormal Alerts' }: { types?
     col.plainDate('operational_date', 'Date'),
     col.text('shift_name', 'Shift'),
     col.text('operator_name', 'Operator'),
-    col.time('started_at', 'Start Time'),
-    { ...col.time<AlertListRow>('ended_at', 'Stop Time'), render: (r) => (r.ended_at ? formatTime(r.ended_at) : <Tag color="processing">berlangsung</Tag>) },
+    // tanggal ikut ditampilkan: alert fuel mesin mati bisa berlangsung lintas hari (mesin mati → hidup lagi)
+    { ...col.time<AlertListRow>('started_at', 'Start Time'), render: (r) => formatDateTime(r.started_at), value: (r) => formatDateTime(r.started_at) },
+    { ...col.time<AlertListRow>('ended_at', 'Stop Time'), render: (r) => (r.ended_at ? formatDateTime(r.ended_at) : <Tag color="processing">berlangsung</Tag>), value: (r) => (r.ended_at ? formatDateTime(r.ended_at) : '') },
     col.number('duration', 'Duration (menit)', 2),
     col.number('speed_kph', 'Speed', 0),
     col.number('fuel_volume_liter', 'Fuel Volume (L)', 2),

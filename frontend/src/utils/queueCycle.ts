@@ -54,6 +54,8 @@ export interface QueueRules {
   queueSegments: string[]
   /** pelacak akhir baru untuk satu siklus */
   newEnd: () => EndTracker
+  /** true = antrian yang belum sampai tujuan saat data berakhir tetap ditampilkan (ongoing, akhir = data terakhir) */
+  includePending?: boolean
 }
 
 export const secondsBetween = (a: string, b: string) => (new Date(b).getTime() - new Date(a).getTime()) / 1000
@@ -121,7 +123,7 @@ export function findQueueCycles(rows: QueuePoint[], rules: QueueRules): HaulCycl
       i = Math.max(i, entry + 1) // lanjut mencari masuk berikutnya dari titik ini
       continue
     }
-    if (!tracker.reached) break // data habis sebelum tiba di tujuan
+    if (!tracker.reached && !rules.includePending) break // data habis sebelum tiba di tujuan
 
     const ongoing = tracker.end < 0
     const endIdx = ongoing ? rows.length - 1 : tracker.end
