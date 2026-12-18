@@ -127,6 +127,22 @@ func TestAlertOpenedDanKirim(t *testing.T) {
 	}
 }
 
+// Shift malam lewat tengah malam: tanggal di pesan = tanggal operasional (awal shift), jamnya tetap jam asli.
+func TestAlertMessageTanggalOperasional(t *testing.T) {
+	a := alert()
+	wib := time.FixedZone("WIB", 7*3600)
+	a.StartedAt = time.Date(2026, 12, 18, 1, 54, 0, 0, wib)
+	shift, op := "SHIFT_2", "2026-12-17"
+	a.ShiftCode, a.OperationalDate = &shift, &op
+	if msg := domain.AlertMessage(a, "DT10244", "Coal Hauling Road", wib); !strings.Contains(msg, "Waktu     : 17-12-2026 01:54 WIB (SHIFT_2)") {
+		t.Errorf("tanggal operasional tidak dipakai:\n%s", msg)
+	}
+	a.OperationalDate = nil
+	if msg := domain.AlertMessage(a, "DT10244", "Coal Hauling Road", wib); !strings.Contains(msg, "Waktu     : 18-12-2026 01:54 WIB") {
+		t.Errorf("tanpa tanggal operasional harus pakai tanggal kalender:\n%s", msg)
+	}
+}
+
 func TestCobaUlangLaluGagal(t *testing.T) {
 	calls := 0
 	wa := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

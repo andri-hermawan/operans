@@ -96,12 +96,24 @@ func AlertMessage(a ingestdomain.Alert, equipmentCode, projectName string, loc *
 	}
 	lines = append(lines,
 		"Operator  : "+orDash(deref(a.OperatorName)),
-		"Waktu     : "+t.Format("02-01-2006 15:04")+" "+t.Format("MST")+shift,
+		"Waktu     : "+operationalDay(a.OperationalDate, t)+" "+t.Format("15:04 MST")+shift,
 	)
 	if a.Latitude != nil && a.Longitude != nil {
 		lines = append(lines, fmt.Sprintf("Lokasi    : https://maps.google.com/?q=%v,%v", *a.Latitude, *a.Longitude))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// operationalDay = tanggal untuk pesan: tanggal operasional (awal shift), bukan tanggal kalender jamnya.
+// Shift malam yang lewat tengah malam (mis. 01:54 pada shift yang mulai 17-12) tetap ditulis 17-12.
+// Bila tanggal operasional kosong/tidak valid, dipakai tanggal kalender t.
+func operationalDay(opDate *string, t time.Time) string {
+	if opDate != nil {
+		if d, err := time.Parse("2006-01-02", *opDate); err == nil {
+			return d.Format("02-01-2006")
+		}
+	}
+	return t.Format("02-01-2006")
 }
 
 func thresholdText(alertType string, v float64) string {
