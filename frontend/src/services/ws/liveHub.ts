@@ -57,7 +57,7 @@ function connect() {
   socket.onclose = async (ev) => {
     if (ws !== socket || refs === 0) return // sudah diganti / sengaja ditutup
     setStatus('offline')
-    if (ev.code === 4401) await auth?.refresh() // token habis → perpanjang dulu
+    if (ev.code === 4401) await Promise.resolve(auth?.refresh()).catch(() => undefined) // token habis → perpanjang dulu (gagal sementara: coba lagi di sambung ulang)
     retry = Math.min(retry + 1, 6)
     timer = setTimeout(() => refs > 0 && connect(), 1000 * 2 ** (retry - 1))
   }

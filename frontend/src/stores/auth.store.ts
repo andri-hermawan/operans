@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 
 import { authApi } from '@/services/api/auth.api'
+import { ApiError } from '@/services/http/ApiError'
 import { setAuthBridge } from '@/services/http/client'
 import { accessApi } from '@/services/api/access.api'
 import type { AuthStatus, Membership, Role, Session, SessionUser } from '@/types/auth.types'
@@ -48,6 +49,14 @@ interface AuthState {
 }
 
 let restoring: Promise<void> | null = null
+
+// Refresh token berganti tiap dipakai, dan memakai token lama dianggap pencurian (semua sesi dicabut). Karena token
+// dibagi antar tab lewat localStorage, penukaran dilakukan satu per satu (antar tab) dan selalu dengan token TERBARU.
+const withRefreshLock = <T,>(fn: () => Promise<T>): Promise<T> =>
+  typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('operans-refresh', fn) : fn()
+
+// Hanya jawaban "token tidak sah" yang berarti sesi benar-benar berakhir; gangguan jaringan / server (5xx) tidak.
+const isTokenRejected = (e: unknown) => e instanceof ApiError && (e.status === 400 || e.status === 401 || e.status === 403)
 
 const roleOf = (s: Session): Role | undefined => (s.user.is_superadmin ? 'superadmin' : s.project?.role)
 
@@ -117,16 +126,20 @@ export const useAuthStore = create<AuthState>((set, get) => {
       return restoring
     },
 
-    refresh: async () => {
-      const token = get().refreshToken
-      if (!token) return false
-      try {
-        apply(await authApi.refresh(token))
-        return true
-      } catch {
-        return false
-      }
-    },
+    // true = sesi diperpanjang; false = token ditolak server (sesi berakhir). Gangguan jaringan / server dilempar
+    // sebagai ApiError agar pemanggil TIDAK mengeluarkan pengguna.
+    refresh: () =>
+      withRefreshLock(async () => {
+        const token = storage.get() ?? get().refreshToken // token terbaru (mungkin sudah diganti tab lain)
+        if (!token) return false
+        try {
+          apply(await authApi.refresh(token))
+          return true
+        } catch (e) {
+          if (isTokenRejected(e)) return false
+          throw e
+        }
+      }),
 
     switchProject: async (projectId) => {
       const token = get().refreshToken
