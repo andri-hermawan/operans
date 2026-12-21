@@ -65,7 +65,7 @@ function Field({ f, values, onChange, block }: { f: FilterField; values: FilterV
     }
     case 'shift': {
       const key = f.key ?? 'shift'
-      const options = (shifts ?? []).map((s) => ({ value: s.shift_code, label: `${s.shift_name} (${s.start_time}–${s.end_time})` }))
+      const options = (shifts ?? []).map((s) => ({ value: s.shift_code, label: f.nameOnly ? s.shift_name : `${s.shift_name} (${s.start_time}–${s.end_time})` }))
       return (
         <Select
           style={{ width: width ?? 190 }}

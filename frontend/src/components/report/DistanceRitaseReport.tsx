@@ -207,7 +207,7 @@ export default function DistanceRitaseReport({ date, shiftCode, equipmentId, onL
               <tbody key={g.equipment.id}>
                 <tr style={{ background: '#e5e7eb', fontWeight: 700 }}>
                   <td style={td}>{g.equipment.equipment_code}</td>
-                  <td style={td} colSpan={11}>Total cycle</td>
+                  <td style={{ ...td, textAlign: 'right' }} colSpan={11}>Total Cycle</td>
                   <td style={{ ...td, textAlign: 'center' }}>{countOf(g)}</td>
                 </tr>
                 {detailRows(g, win).map((x, i) => {

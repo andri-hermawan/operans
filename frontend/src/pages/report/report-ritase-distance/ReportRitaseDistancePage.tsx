@@ -37,7 +37,7 @@ export default function ReportRitaseDistancePage() {
         }
       />
       <div style={{ marginBottom: 12 }}>
-        <FilterBar fields={[{ type: 'date' }, { type: 'shift' }, { type: 'equipment' }]} values={{ ...f, shift }} onChange={set} />
+        <FilterBar fields={[{ type: 'date' }, { type: 'shift', nameOnly: true }, { type: 'equipment' }]} values={{ ...f, shift }} onChange={set} />
       </div>
       <DistanceRitaseReport date={f.date} shiftCode={shift} equipmentId={f.equipment} exportName={`cycle_based_on_distance_${f.date}_${shift ?? ''}`} onExportState={setExp} />
     </>
