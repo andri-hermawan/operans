@@ -1,4 +1,4 @@
-// Halaman cetak Ritase Based On Distance (pratinjau ?preview=1 dari tombol "Cetak / PDF": ?date&shift&equipment).
+// Halaman cetak Cycle Based On Distance (pratinjau ?preview=1 dari tombol "Cetak / PDF": ?date&shift&equipment).
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -20,9 +20,9 @@ export default function PrintReportRitaseDistancePage() {
   const shift = shifts.find((s) => s.shift_code === shiftCode)
   return (
     <PrintFrame
-      title="Ritase Based On Distance"
+      title="Cycle Based On Distance"
       subtitle={(d) =>
-        `Tanggal operasional ${formatPlainDate(d)} · ${shift ? `${shift.shift_name} (${shift.start_time}–${shift.end_time})` : 'Semua shift'}${equipmentId ? ` · ${codeOf(equipmentId)}` : ''}`
+        `Tanggal operasional ${formatPlainDate(d)} · ${shift ? `${shift.shift_name} (${shift.sequence > 1 ? '18:30–06:30' : '06:30–18:30'})` : 'Semua shift (06:30–06:30)'}${equipmentId ? ` · ${codeOf(equipmentId)}` : ''}`
       }
       loading={false}
       ready={!loading}

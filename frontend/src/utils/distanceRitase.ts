@@ -1,6 +1,6 @@
-// Ritase berdasarkan jarak (siklus penuh unit) dari titik telemetri per unit.
+// Cycle Based On Distance (siklus penuh unit) dari titik telemetri per unit. Aturan penentuan start/stop = aturan ritase lama.
 //
-// Satu ritase = unit mulai bergerak di segmen A dengan status muatan S (empty atau loaded, tergantung kondisi awal),
+// Satu cycle = unit mulai bergerak di segmen A dengan status muatan S (empty atau loaded, tergantung kondisi awal),
 // status berubah ke kebalikannya (mengambil muatan / dumping), lalu unit kembali ke segmen A dengan status S lagi.
 // Contoh: empty → loaded → empty, atau (awal shift sudah membawa muatan) loaded → empty → loaded.
 // Siklus yang belum kembali ke segmen A tidak dihitung.
@@ -17,16 +17,21 @@ import type { Point } from '@/types/telemetry.types'
 
 /** status muatan baru dianggap sungguhan bila bertahan minimal selama ini (detik) */
 const MIN_STATE_SECONDS = 120
-/** jarak tempuh minimal satu ritase (km): ritase hauling asli ±50–60 km (data 26/11: ±60 km); putaran di area stockpile hanya 2–5 km */
+/** jarak tempuh minimal satu cycle (km): hauling asli ±50–60 km; putaran pendek di area CSA hanya beberapa km */
 export const MIN_RITASE_KM = 40
 /** selisih waktu antar titik dibatasi agar jeda data tidak dihitung sebagai jarak */
 const MAX_GAP_SECONDS = 30
 /** segmen jalan hauling, mis. "Km 08+000 - 09+000" */
 const KM_SEGMENT = /^Km \d/
+/** jam mulai shift 1 pada laporan ini; shift 1 = 06:30–18:30, shift 2 = 18:30–06:30 (berbeda dari shift project) */
+export const CYCLE_SHIFT_START = '06:30'
+export const CYCLE_SHIFT_HOURS = 12
 
-export type RitasePoint = Pick<Point, 'event_time' | 'segment_name' | 'vessel_status' | 'speed_kph' | 'operator_name' | 'shift_code'>
+export type RitasePoint = Pick<Point, 'event_time' | 'segment_name' | 'vessel_status' | 'speed_kph' | 'operator_name' | 'shift_code' | 'operational_date'>
 
-export interface DistanceRitase {
+export type VesselState = 'loaded' | 'empty'
+
+export interface DistanceCycle {
   startIdx: number
   endIdx: number
   start: string
@@ -34,12 +39,13 @@ export interface DistanceRitase {
   seconds: number
   /** jarak tempuh (km) */
   km: number
-  /** segmen A: tempat ritase dimulai dan selesai */
-  segment: string
+  startLocation: string
+  endLocation: string
+  startStatus: VesselState
+  endStatus: VesselState
   operator: string | null
   shiftCode: string | null
-  /** status muatan saat ritase dimulai (dan saat selesai) */
-  status: 'loaded' | 'empty'
+  operationalDate: string | null
 }
 
 const sec = (a: string, b: string) => (new Date(b).getTime() - new Date(a).getTime()) / 1000
@@ -79,12 +85,41 @@ function confirmedStatus(rows: RitasePoint[]): (('loaded' | 'empty') | null)[] {
 }
 
 /** rows harus berurutan menurut waktu. */
-export function findDistanceRitases(rows: RitasePoint[]): DistanceRitase[] {
+export function findDistanceCycles(rows: RitasePoint[]): DistanceCycle[] {
   const conf = confirmedStatus(rows)
-  const out: DistanceRitase[] = []
+  const out: DistanceCycle[] = []
+  const kmBetween = (a: number, b: number) => {
+    let km = 0
+    for (let i = a + 1; i <= b; i++) {
+      const dt = Math.min(sec(rows[i - 1].event_time, rows[i].event_time), MAX_GAP_SECONDS)
+      km += ((rows[i].speed_kph ?? 0) * dt) / 3600
+    }
+    return km
+  }
+  const operatorIn = (a: number, b: number) => {
+    let operator = rows[a].operator_name
+    for (let i = a; !operator && i <= b; i++) operator = rows[i].operator_name
+    return operator ?? null
+  }
+  const make = (s: number, e: number, location: string, endLocation: string, status: VesselState, endStatus: VesselState): DistanceCycle => ({
+    startIdx: s,
+    endIdx: e,
+    start: rows[s].event_time,
+    end: rows[e].event_time,
+    seconds: sec(rows[s].event_time, rows[e].event_time),
+    km: kmBetween(s, e),
+    startLocation: location,
+    endLocation,
+    startStatus: status,
+    endStatus,
+    operator: operatorIn(s, e),
+    shiftCode: rows[s].shift_code,
+    operationalDate: rows[s].operational_date,
+  })
+
   let cursor = 0
   while (cursor < rows.length) {
-    // 1) start: bacaan bergerak pertama di segmen yang jelas, saat status muatan sudah terkonfirmasi
+    // 1) start: bacaan bergerak pertama di segmen Km yang jelas, saat status muatan sudah terkonfirmasi
     let s = -1
     for (let i = cursor; i < rows.length; i++) {
       const p = rows[i]
@@ -95,8 +130,8 @@ export function findDistanceRitases(rows: RitasePoint[]): DistanceRitase[] {
     }
     if (s < 0) break
     const anchor = rows[s].segment_name as string
-    const status = conf[s] as 'loaded' | 'empty'
-    const opposite = status === 'empty' ? 'loaded' : 'empty'
+    const status = conf[s] as VesselState
+    const opposite: VesselState = status === 'empty' ? 'loaded' : 'empty'
 
     // 2) status kebalikan terkonfirmasi, lalu 3) kembali ke segmen A dengan status awal
     let l = -1
@@ -106,38 +141,19 @@ export function findDistanceRitases(rows: RitasePoint[]): DistanceRitase[] {
         break
       }
     }
-    if (l < 0) break
     let e = -1
-    for (let i = l + 1; i < rows.length; i++) {
-      if (conf[i] === status && rows[i].segment_name === anchor) {
-        e = i
-        break
+    if (l >= 0) {
+      for (let i = l + 1; i < rows.length; i++) {
+        if (conf[i] === status && rows[i].segment_name === anchor) {
+          e = i
+          break
+        }
       }
     }
     if (e < 0) break
-
-    let km = 0
-    for (let i = s + 1; i <= e; i++) {
-      const dt = Math.min(sec(rows[i - 1].event_time, rows[i].event_time), MAX_GAP_SECONDS)
-      km += ((rows[i].speed_kph ?? 0) * dt) / 3600
-    }
-    cursor = e // titik kembali = awal ritase berikutnya (juga bila siklus ini terlalu pendek dan dibuang)
-    if (km < MIN_RITASE_KM) continue
-
-    let operator = rows[s].operator_name
-    for (let i = s; !operator && i <= e; i++) operator = rows[i].operator_name
-    out.push({
-      startIdx: s,
-      endIdx: e,
-      start: rows[s].event_time,
-      end: rows[e].event_time,
-      seconds: sec(rows[s].event_time, rows[e].event_time),
-      km,
-      segment: anchor,
-      operator: operator ?? null,
-      shiftCode: rows[s].shift_code,
-      status,
-    })
+    const c = make(s, e, anchor, anchor, status, status)
+    cursor = e // titik kembali = awal cycle berikutnya (juga bila siklus ini terlalu pendek dan dibuang)
+    if (c.km >= MIN_RITASE_KM) out.push(c)
   }
   return out
 }

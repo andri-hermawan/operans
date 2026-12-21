@@ -151,13 +151,13 @@ func TestImportOperator(t *testing.T) {
 	st := &dailyMem{equipment: map[string]uuid.UUID{"DT10300": dt1}}
 	s := newImport(st)
 	disp := access.Actor{UserID: uuid.New(), ProjectID: &projCHR, Role: access.RoleDispatcher}
-	header := []any{"Tanggal", "Shift", "Asset ID", "Operator Name", "Description"}
+	header := []any{"Tanggal", "Shift", "Asset ID", "NIK", "Operator Name", "Description"}
 
 	t.Run("file benar: shift berbagai bentuk, unit ditautkan bila ada di master, kunci sama → baris terakhir menang", func(t *testing.T) {
 		file := xlsx(t, header,
-			[]any{"22-10-2026", "Shift 1", "dt10300", "Budi", ""},
-			[]any{"2026-10-22", "SHIFT_2", "DT99999", "Andi", "unit transporter"},
-			[]any{"22/10/2026", "1", "DT10300", "Budi Santoso", ""}, // kunci sama dengan baris 2
+			[]any{"22-10-2026", "Shift 1", "dt10300", "122", "Budi", ""},
+			[]any{"2026-10-22", "SHIFT_2", "DT99999", "122", "Andi", "unit transporter"},
+			[]any{"22/10/2026", "1", "DT10300", "122", "Budi Santoso", ""}, // kunci sama dengan baris 2
 		)
 		res, err := s.Import(ctx, disp, "operator-assignments", nil, "op.xlsx", file, false)
 		if err != nil {
@@ -184,10 +184,10 @@ func TestImportOperator(t *testing.T) {
 
 	t.Run("ada baris salah: pratinjau menunjukkan nomor baris & kolom; simpan ditolak seluruhnya", func(t *testing.T) {
 		rows := [][]any{header,
-			{"32-10-2026", "Shift 1", "DT10300", "Budi", ""},  // baris 2: tanggal salah
-			{"22-10-2026", "Shift 9", "DT10300", "Budi", ""},  // baris 3: shift tidak dikenal
-			{"22-10-2026", "Shift 1", "DT10301", "", ""},      // baris 4: operator kosong
-			{"22-10-2026", "Shift 1", "DT10302", "Citra", ""}, // baris 5: benar
+			{"32-10-2026", "Shift 1", "DT10300", "122", "Budi", ""},  // baris 2: tanggal salah
+			{"22-10-2026", "Shift 9", "DT10300", "122", "Budi", ""},  // baris 3: shift tidak dikenal
+			{"22-10-2026", "Shift 1", "DT10301", "122", "", ""},      // baris 4: operator kosong
+			{"22-10-2026", "Shift 1", "DT10302", "122", "Citra", ""}, // baris 5: benar
 		}
 		before := st.saveCalled
 		res, err := s.Import(ctx, disp, "operator-assignments", nil, "op.xlsx", xlsx(t, rows...), true)

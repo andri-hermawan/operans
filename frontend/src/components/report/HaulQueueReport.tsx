@@ -13,6 +13,13 @@ import { hasVessel } from '@/utils/equipmentType'
 import { downloadExcel } from '@/utils/excel'
 import { formatNumber, formatPlainDate, formatTime } from '@/utils/format'
 import { formatSeconds } from '@/utils/haulCycle'
+import { restSecondsBetween } from '@/utils/restTime'
+
+/** Antrian = unit pernah berhenti (speed 0) di segmen antri; Non Antrian = hanya lewat. */
+/** Durasi tanpa istirahat (12:00–13:00 Shift 1, 00:00–01:00 Shift 2). */
+const netSeconds = (c: QueueCycle) => Math.max(0, c.seconds - restSecondsBetween(c.start, c.end))
+
+const statusLabel = (c: QueueCycle) => (c.queued ? 'Antrian' : 'Non Antrian')
 
 type ExportRow = { code: string; c: QueueCycle }
 
@@ -107,8 +114,11 @@ export default function HaulQueueReport({ finder = HAUL_FINDER, labels = UNLOADI
             { header: 'Lokasi Awal', value: (r) => r.c.startSegment ?? '' },
             { header: labels.endHeader, value: (r) => formatTime(r.c.end) },
             { header: 'Lokasi Akhir', value: (r) => r.c.endSegment ?? '' },
-            { header: 'Durasi', value: (r) => formatSeconds(r.c.seconds) },
-            { header: 'Durasi (menit)', numFmt: '0.0', value: (r) => Math.round((r.c.seconds / 60) * 10) / 10 },
+            { header: 'Status', value: (r) => statusLabel(r.c) },
+            { header: 'Durasi with Rest Time', value: (r) => formatSeconds(r.c.seconds) },
+            { header: 'Durasi with Rest Time (menit)', numFmt: '0.0', value: (r) => Math.round((r.c.seconds / 60) * 10) / 10 },
+            { header: 'Durasi without Rest Time', value: (r) => formatSeconds(netSeconds(r.c)) },
+            { header: 'Durasi without Rest Time (menit)', numFmt: '0.0', value: (r) => Math.round((netSeconds(r.c) / 60) * 10) / 10 },
             { header: 'Keterangan', value: (r) => (r.c.ongoing ? labels.ongoing : '') },
           ],
       }
@@ -159,7 +169,9 @@ export default function HaulQueueReport({ finder = HAUL_FINDER, labels = UNLOADI
                 <th style={th}>Lokasi Awal</th>
                 <th style={th}>{labels.endHeader}</th>
                 <th style={th}>Lokasi Akhir</th>
-                <th style={{ ...th, textAlign: 'right' }}>Durasi</th>
+                <th style={th}>Status</th>
+                <th style={{ ...th, textAlign: 'right' }}>Durasi with Rest Time</th>
+                <th style={{ ...th, textAlign: 'right' }}>Durasi without Rest Time</th>
               </tr>
             </thead>
             {groups.map((g) => {
@@ -167,7 +179,7 @@ export default function HaulQueueReport({ finder = HAUL_FINDER, labels = UNLOADI
               return (
                 <tbody key={g.equipment.id}>
                   <tr>
-                    <td colSpan={7} style={{ ...td, background: '#e5e7eb', fontWeight: 700 }}>
+                    <td colSpan={9} style={{ ...td, background: '#e5e7eb', fontWeight: 700 }}>
                       {g.equipment.equipment_code}
                     </td>
                   </tr>
@@ -181,7 +193,9 @@ export default function HaulQueueReport({ finder = HAUL_FINDER, labels = UNLOADI
                         {formatTime(c.end)} {c.ongoing && <Tag color="warning" style={{ marginLeft: 6 }}>{labels.ongoing}</Tag>}
                       </td>
                       <td style={td}>{c.endSegment ?? '-'}</td>
+                      <td style={{ ...td, fontWeight: c.queued ? 700 : 400 }}>{statusLabel(c)}</td>
                       <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{formatSeconds(c.seconds)}</td>
+                      <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{formatSeconds(netSeconds(c))}</td>
                     </tr>
                   ))}
                 </tbody>

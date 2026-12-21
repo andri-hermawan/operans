@@ -52,7 +52,7 @@ const GROUPS: { title: string; items: ReportMenuItem[] }[] = [
       { path: '/report/report-pa-daily', title: 'Physical Availability', desc: 'PA % per unit per hari', icon: ic(CalendarCheck) },
       { path: '/report/report-haul-queue', title: 'Unloading Cycle Duration', desc: 'Durasi siklus dari antrian di Km 01+000 - 02+000 sd selesai bongkar di Stockpile', icon: ic(Hourglass) },
       { path: '/report/report-weighbridge-queue', title: 'Weighbridge Queue Duration', desc: 'Durasi antrian dari Km 01+000 - 02+000 sd selesai menimbang di Jembatan Timbang', icon: ic(Hourglass) },
-      { path: '/report/report-ritase-distance', title: 'Ritase Based On Distance', desc: 'Ritase per unit: siklus penuh kembali ke segmen awal dengan status muatan sama', icon: ic(Hourglass) },
+      { path: '/report/report-ritase-distance', title: 'Cycle Based On Distance', desc: 'Cycle per unit: siklus penuh kembali ke segmen awal dengan status muatan sama', icon: ic(Hourglass) },
       { path: '/report/equipment-shift-performance', title: 'Equipment Shift Performance', desc: 'Kinerja tiap unit dalam satu shift', icon: ic(Gauge), roles: ['superadmin', 'admin'] },
     ],
   },

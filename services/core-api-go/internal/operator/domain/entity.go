@@ -18,6 +18,7 @@ type OperatorAssignment struct {
 	ShiftName       string     `json:"shift_name"`
 	EquipmentCode   string     `json:"equipment_code"`
 	EquipmentID     *uuid.UUID `json:"equipment_id"` // terisi bila unit ada di master equipment
+	NIK             *string    `json:"nik"` // opsional, teks bebas
 	OperatorName    string     `json:"operator_name"`
 	Description     *string    `json:"description"`
 	UpdatedAt       time.Time  `json:"updated_at"`

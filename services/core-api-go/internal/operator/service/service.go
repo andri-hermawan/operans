@@ -43,6 +43,7 @@ type OperatorInput struct {
 	OperationalDate *string    `json:"operational_date"`
 	Shift           *string    `json:"shift"` // "Shift 1" / "SHIFT_1" / "1"
 	EquipmentCode   *string    `json:"equipment_code"`
+	NIK             *string    `json:"nik"`
 	OperatorName    *string    `json:"operator_name"`
 	Description     *string    `json:"description"`
 }
@@ -135,6 +136,17 @@ func applyOperator(pd *dailyinput.ProjectData, o *domain.OperatorAssignment, in 
 	}
 	if need(in.EquipmentCode, "equipment_code") {
 		pd.SetEquipment(&o.EquipmentCode, &o.EquipmentID, *in.EquipmentCode, &errs, "equipment_code")
+	}
+	if in.NIK != nil {
+		n := strings.TrimSpace(*in.NIK)
+		switch {
+		case n == "":
+			o.NIK = nil
+		case utf8.RuneCountInString(n) > 30:
+			errs = append(errs, dailyinput.RowIssue{Column: "nik", Message: "nik maks. 30 karakter"})
+		default:
+			o.NIK = &n
+		}
 	}
 	if need(in.OperatorName, "operator_name") {
 		o.OperatorName = strings.TrimSpace(*in.OperatorName)

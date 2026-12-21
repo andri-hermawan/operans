@@ -1,4 +1,4 @@
-// Report → Ritase Based On Distance. Filter: tanggal operasional, shift, unit. Isi laporan: components/report/DistanceRitaseReport.
+// Report → Cycle Based On Distance. Filter: tanggal operasional, shift, unit. Isi laporan: components/report/DistanceRitaseReport.
 import { useState } from 'react'
 import { Button } from 'antd'
 import { Download, Printer } from 'lucide-react'
@@ -24,8 +24,8 @@ export default function ReportRitaseDistancePage() {
   return (
     <>
       <PageHeader
-        title="Ritase Based On Distance"
-        subtitle={`Siklus penuh: kembali ke segmen awal dengan status muatan yang sama${f.date ? ` · tanggal operasional ${formatPlainDate(f.date)} · ${shiftName}` : ''}`}
+        title="Cycle Based On Distance"
+        subtitle={`Siklus penuh: kembali ke segmen awal dengan status muatan yang sama (Shift 1 06:30–18:30, Shift 2 18:30–06:30)${f.date ? ` · tanggal operasional ${formatPlainDate(f.date)} · ${shiftName}` : ''}`}
         extra={
           <>
             <BackToReports />
@@ -37,7 +37,7 @@ export default function ReportRitaseDistancePage() {
       <div style={{ marginBottom: 12 }}>
         <FilterBar fields={[{ type: 'date' }, { type: 'shift', allowAll: true }, { type: 'equipment' }]} values={f} onChange={set} />
       </div>
-      <DistanceRitaseReport date={f.date} shiftCode={f.shift} equipmentId={f.equipment} exportName={`ritase_based_on_distance_${f.date}_${f.shift ?? 'semua-shift'}`} onExportState={setExp} />
+      <DistanceRitaseReport date={f.date} shiftCode={f.shift} equipmentId={f.equipment} exportName={`cycle_based_on_distance_${f.date}_${f.shift ?? 'semua-shift'}`} onExportState={setExp} />
     </>
   )
 }

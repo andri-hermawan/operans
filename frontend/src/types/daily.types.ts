@@ -6,6 +6,7 @@ export interface OperatorAssignment {
   shift_code: string
   shift_name: string
   equipment_code: string
+  nik: string | null
   operator_name: string
   description: string | null
 }

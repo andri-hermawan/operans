@@ -24,14 +24,14 @@ func New(pool *pgxpool.Pool) *Repository { return &Repository{pool: pool} }
 
 const operatorSQL = `
 SELECT o.id, o.project_id, o.operational_date::text, o.shift_id, s.shift_code, s.shift_name,
-       o.equipment_code, o.equipment_id, o.operator_name, o.description, o.updated_at
+       o.equipment_code, o.equipment_id, o.nik, o.operator_name, o.description, o.updated_at
   FROM core.operator_assignments o
   JOIN core.shifts s ON s.id = o.shift_id`
 
 func scanOperator(row pgx.Row) (*domain.OperatorAssignment, error) {
 	var o domain.OperatorAssignment
 	err := row.Scan(&o.ID, &o.ProjectID, &o.OperationalDate, &o.ShiftID, &o.ShiftCode, &o.ShiftName,
-		&o.EquipmentCode, &o.EquipmentID, &o.OperatorName, &o.Description, &o.UpdatedAt)
+		&o.EquipmentCode, &o.EquipmentID, &o.NIK, &o.OperatorName, &o.Description, &o.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -71,15 +71,15 @@ func (r *Repository) Get(ctx context.Context, id int64) (*domain.OperatorAssignm
 
 const upsertOperatorSQL = `
 INSERT INTO core.operator_assignments (project_id, operational_date, shift_id, equipment_code, equipment_id,
-                                       operator_name, description, created_by, updated_by)
-VALUES ($1, $2::text::date, $3, $4, $5, $6, $7, $8, $8)
+                                       operator_name, description, created_by, updated_by, nik)
+VALUES ($1, $2::text::date, $3, $4, $5, $6, $7, $8, $8, $9)
 ON CONFLICT (project_id, operational_date, shift_id, equipment_code)
 DO UPDATE SET operator_name = EXCLUDED.operator_name, description = EXCLUDED.description,
-              equipment_id = EXCLUDED.equipment_id, updated_by = EXCLUDED.updated_by
+              equipment_id = EXCLUDED.equipment_id, updated_by = EXCLUDED.updated_by, nik = EXCLUDED.nik
 RETURNING id, (xmax = 0)`
 
 func operatorArgs(o domain.OperatorAssignment, by uuid.UUID) []any {
-	return []any{o.ProjectID, o.OperationalDate, o.ShiftID, o.EquipmentCode, o.EquipmentID, o.OperatorName, o.Description, by}
+	return []any{o.ProjectID, o.OperationalDate, o.ShiftID, o.EquipmentCode, o.EquipmentID, o.OperatorName, o.Description, by, o.NIK}
 }
 
 // Upsert: tanggal + shift + unit sama → diperbarui. created=true bila baris baru.
@@ -95,9 +95,9 @@ func (r *Repository) Update(ctx context.Context, o domain.OperatorAssignment, by
 	_, err := r.pool.Exec(ctx, `
 		UPDATE core.operator_assignments
 		   SET operational_date = $2::text::date, shift_id = $3, equipment_code = $4, equipment_id = $5,
-		       operator_name = $6, description = $7, updated_by = $8
+		       operator_name = $6, description = $7, updated_by = $8, nik = $9
 		 WHERE id = $1`,
-		o.ID, o.OperationalDate, o.ShiftID, o.EquipmentCode, o.EquipmentID, o.OperatorName, o.Description, by)
+		o.ID, o.OperationalDate, o.ShiftID, o.EquipmentCode, o.EquipmentID, o.OperatorName, o.Description, by, o.NIK)
 	if database.IsUniqueViolation(err) {
 		return fmt.Errorf("%w: tanggal, shift & unit sama", apperror.ErrDuplicate)
 	}

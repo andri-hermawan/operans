@@ -15,9 +15,9 @@ const operatorConfig: CrudConfig<OperatorAssignment> = {
   filters: dailyFilters,
   defaultFilters: dailyDefaults,
   list: operatorCrud.list,
-  columns: [...dateShiftUnitColumns<OperatorAssignment>(), col.text('operator_name', 'Operator Name'), col.text('description', 'Description')],
+  columns: [...dateShiftUnitColumns<OperatorAssignment>(), col.text('nik', 'NIK'), col.text('operator_name', 'Operator Name'), col.text('description', 'Description')],
   form: {
-    fields: [...dateShiftUnitFields, { name: 'operator_name', label: 'Operator Name', required: true }, { name: 'description', label: 'Description', type: 'textarea' }],
+    fields: [...dateShiftUnitFields, { name: 'nik', label: 'NIK' }, { name: 'operator_name', label: 'Operator Name', required: true }, { name: 'description', label: 'Description', type: 'textarea' }],
     toForm: dailyToForm,
     initial: (_c, f) => ({ operational_date: f.date, shift: f.shift }),
     create: operatorCrud.create,

@@ -26,6 +26,8 @@ export interface HaulCycle {
   seconds: number
   /** true bila data berakhir saat unit masih di tujuan / belum keluar */
   ongoing: boolean
+  /** true = unit pernah berhenti (speed 0) di segmen antri = antrian; false = hanya lewat (awal = waktu masuk) */
+  queued: boolean
 }
 
 /** Segmen tempat unit mulai dihitung (masuk). */
@@ -136,6 +138,7 @@ export function findQueueCycles(rows: QueuePoint[], rules: QueueRules): HaulCycl
       end: rows[endIdx].event_time,
       seconds: secondsBetween(rows[startIdx].event_time, rows[endIdx].event_time),
       ongoing,
+      queued: stop >= 0,
     })
   }
   return out
