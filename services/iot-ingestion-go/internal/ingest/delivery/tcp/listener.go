@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	devicedomain "simha/iot-ingestion/internal/device/domain"
@@ -38,6 +39,40 @@ type Listener struct {
 	MaxConns    int           // batas koneksi bersamaan (default 500)
 	LogRaw      bool          // catat paket mentah (hex) untuk menyetel alat baru
 	IO          IOSettings    // ID AVL yang bisa diganti (mis. persen fuel)
+	LogPackets  bool          // catat SETIAP paket yang diproses; bila false hanya paket bermasalah + ringkasan per menit
+
+	stats packetStats
+}
+
+// packetStats = hitungan paket sejak ringkasan terakhir (dibaca & dikosongkan tiap menit).
+type packetStats struct {
+	packets, records, stored, duplicate, invalid atomic.Int64
+	devices                                      sync.Map // IMEI yang mengirim pada periode ini
+}
+
+// summaryEvery = selang baris ringkasan paket.
+const summaryEvery = time.Minute
+
+// logSummary menulis satu baris ringkasan per menit (tanpa baris bila tidak ada paket), sampai ctx dibatalkan.
+func (l *Listener) logSummary(ctx context.Context) {
+	t := time.NewTicker(summaryEvery)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			n := l.stats.packets.Swap(0)
+			devices := 0
+			l.stats.devices.Range(func(k, _ any) bool { l.stats.devices.Delete(k); devices++; return true })
+			if n == 0 {
+				slog.Warn("tcp: tidak ada paket dalam 1 menit terakhir")
+				continue
+			}
+			slog.Info("tcp: ringkasan 1 menit", "paket", n, "unit", devices, "records", l.stats.records.Swap(0),
+				"stored", l.stats.stored.Swap(0), "duplicate", l.stats.duplicate.Swap(0), "invalid", l.stats.invalid.Swap(0))
+		}
+	}
 }
 
 // Run membuka port TCP lalu melayani alat sampai ctx dibatalkan.
@@ -47,6 +82,7 @@ func (l *Listener) Run(ctx context.Context) error {
 		return err
 	}
 	slog.Info("TCP mendengarkan", "addr", ln.Addr().String())
+	go l.logSummary(ctx)
 	return l.Serve(ctx, ln)
 }
 
@@ -178,8 +214,17 @@ func (l *Listener) store(ctx context.Context, log *slog.Logger, dev *devicedomai
 			stored++
 		}
 	}
-	log.Info("tcp: paket diproses",
-		"codec", fmt.Sprintf("0x%02X", p.Codec),
-		"records", len(p.Records), "stored", stored, "duplicate", duplicate, "invalid", invalid)
+	l.stats.packets.Add(1)
+	l.stats.records.Add(int64(len(p.Records)))
+	l.stats.stored.Add(int64(stored))
+	l.stats.duplicate.Add(int64(duplicate))
+	l.stats.invalid.Add(int64(invalid))
+	l.stats.devices.Store(imei, struct{}{})
+	// paket normal cukup masuk ringkasan per menit; yang bermasalah (duplikat / tidak valid) dicatat lengkap
+	if l.LogPackets || duplicate > 0 || invalid > 0 {
+		log.Info("tcp: paket diproses",
+			"codec", fmt.Sprintf("0x%02X", p.Codec),
+			"records", len(p.Records), "stored", stored, "duplicate", duplicate, "invalid", invalid)
+	}
 	return true
 }

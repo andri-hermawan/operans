@@ -174,11 +174,12 @@ func run() error {
 	}
 
 	tcpListener := &ingesttcp.Listener{
-		Addr:    cfg.TCPAddr,
-		Devices: devices,
-		Ingest:  ingest,
-		LogRaw:  cfg.TCPLogRaw,
-		IO:      ingesttcp.IOSettings{FuelPercent: uint16(cfg.FuelPercentIOID)},
+		Addr:       cfg.TCPAddr,
+		Devices:    devices,
+		Ingest:     ingest,
+		LogRaw:     cfg.TCPLogRaw,
+		LogPackets: cfg.TCPLogPackets,
+		IO:         ingesttcp.IOSettings{FuelPercent: uint16(cfg.FuelPercentIOID)},
 	}
 
 	// errgroup menjalankan HTTP dan TCP bersamaan. Bila salah satu gagal (mis. port dipakai),

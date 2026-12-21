@@ -20,6 +20,7 @@ type Config struct {
 	MaxHistoryHours     int
 	MaxHistoryRows      int
 	TCPLogRaw           bool          // catat paket TCP mentah (hex) — untuk menyetel alat baru
+	TCPLogPackets       bool          // catat SETIAP paket yang diproses (ramai); bawaan: hanya paket bermasalah + ringkasan per menit
 	WSAllowedOrigins    []string      // asal halaman yang boleh membuka WebSocket, mis. "localhost:8881"
 	WSMaxConnections    int           // batas koneksi WebSocket bersamaan
 	MasterRefresh       time.Duration // muat ulang penuh data induk core bila tidak ada NOTIFY (cadangan)
@@ -70,6 +71,7 @@ func Load() (Config, error) {
 		MaxHistoryHours:     getint("MAX_HISTORY_RANGE_HOURS", 24),
 		MaxHistoryRows:      getint("MAX_HISTORY_ROWS", 1000),
 		TCPLogRaw:           os.Getenv("TCP_LOG_RAW") == "true",
+		TCPLogPackets:       os.Getenv("TCP_LOG_PACKETS") == "true",
 		WSAllowedOrigins:    getlist("WS_ALLOWED_ORIGINS", "localhost:*,127.0.0.1:*"),
 		WSMaxConnections:    getint("WS_MAX_CONNECTIONS", 500),
 		MasterRefresh:       time.Duration(getint("MASTERDATA_REFRESH_MINUTES", 10)) * time.Minute,

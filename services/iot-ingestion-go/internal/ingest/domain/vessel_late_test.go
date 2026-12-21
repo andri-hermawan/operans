@@ -10,7 +10,7 @@ func late(fid *int32, status string) *Event {
 }
 
 func vp(fid int32, status string) *VesselPoint { return &VesselPoint{FID: &fid, Status: &status} }
-func f32(v int32) *int32                          { return &v }
+func f32(v int32) *int32                       { return &v }
 
 // Kasus DT10244 16/12/2026: titik terlambat di Km 00–01 (FID 1) tidak boleh jadi loaded hanya karena kondisi
 // terakhir unit sudah maju ke FID 3–4.
