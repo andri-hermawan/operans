@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Empty, Progress, Tag } from 'antd'
 
 import { useEquipmentList } from '@/hooks/useEquipments'
-import { useDistanceRitaseReport, type CycleRow, type UnitCycles } from '@/hooks/useDistanceRitaseReport'
+import { cycleWindow, useDistanceRitaseReport, type CycleRow, type UnitCycles } from '@/hooks/useDistanceRitaseReport'
 import { useShifts } from '@/hooks/useShifts'
 import { brand } from '@/utils/colors'
 import type { ExcelSheet } from '@/types/excel.types'
@@ -17,7 +17,7 @@ import { formatSeconds } from '@/utils/haulCycle'
 import { restSecondsBetween } from '@/utils/restTime'
 
 /** Baris rincian: satu cycle (c), atau baris penanda awal/akhir (marker) yang hanya berisi lokasi + vessel status. */
-type DetailRow = { code: string; nik: string; operator: string; c?: CycleRow; marker?: { side: 'start' | 'end'; segment: string; status: VesselState | null } }
+type DetailRow = { code: string; nik: string; operator: string; c?: CycleRow; marker?: { side: 'start' | 'end'; segment: string; status: VesselState | null; time: string } }
 type SummaryRow = { code: string; nik: string; operator: string; count: number; seconds: number }
 
 interface Props {
@@ -52,17 +52,17 @@ const operatorOf = (g: UnitCycles) => g.cycles.find((c) => c.operator)?.operator
 const nikOf = (g: UnitCycles) => g.cycles.find((c) => c.nik)?.nik ?? ''
 const countOf = (g: UnitCycles) => g.cycles.length
 
-/** Rincian satu unit: [segmen awal (Start)] + cycle-cycle-nya + [segmen akhir (End)]. */
-function detailRows(g: UnitCycles): DetailRow[] {
+/** Rincian satu unit: [segmen awal (Start) pada jam mulai laporan] + cycle-cycle-nya + [segmen akhir (End) pada jam selesai laporan]. */
+function detailRows(g: UnitCycles, win?: { start: string; end: string }): DetailRow[] {
   const code = g.equipment.equipment_code
   const nik = nikOf(g)
   const operator = operatorOf(g)
   const first = g.cycles[0]
   const last = g.cycles[g.cycles.length - 1]
   return [
-    ...(g.startSegment ? [{ code, nik, operator, marker: { side: 'start' as const, segment: g.startSegment, status: first?.startStatus ?? null } }] : []),
+    ...(g.startSegment ? [{ code, nik, operator, marker: { side: 'start' as const, segment: g.startSegment, status: first?.startStatus ?? null, time: win?.start ?? '' } }] : []),
     ...g.cycles.map((c) => ({ code, nik: c.nik ?? '', operator: c.operator ?? '', c })),
-    ...(g.endSegment ? [{ code, nik, operator, marker: { side: 'end' as const, segment: g.endSegment, status: last?.endStatus ?? null } }] : []),
+    ...(g.endSegment ? [{ code, nik, operator, marker: { side: 'end' as const, segment: g.endSegment, status: last?.endStatus ?? null, time: win?.end ?? '' } }] : []),
   ]
 }
 
@@ -79,6 +79,9 @@ export default function DistanceRitaseReport({ date, shiftCode, equipmentId, onL
     [equipment, equipmentId],
   )
   const { results, done, total, loading } = useDistanceRitaseReport(date, shiftCode, units, shifts)
+  // jam mulai & selesai laporan (06:30 / 18:30 / 06:30) = waktu baris (Start) dan (End); jam selesai dikosongkan bila belum tercapai
+  const w = date && shifts.length ? cycleWindow(date, shiftCode, shifts) : undefined
+  const win = w && { start: formatTime(w.start.toISOString(), false), end: w.end.isAfter(Date.now()) ? '' : formatTime(w.end.toISOString(), false) }
 
   // Urut dari jam Start paling awal (waktu penuh, agar shift malam yang melewati tengah malam tetap berurutan benar)
   const groups = useMemo(() => {
@@ -100,7 +103,7 @@ export default function DistanceRitaseReport({ date, shiftCode, equipmentId, onL
     if (!exportName) return
     setExporting(true)
     try {
-      const rows: DetailRow[] = groups.flatMap(detailRows)
+      const rows: DetailRow[] = groups.flatMap((g) => detailRows(g, win))
       const min = (s: number) => Math.round((s / 60) * 10) / 10
       const detail: ExcelSheet<DetailRow> = {
         name: 'Cycle',
@@ -112,10 +115,10 @@ export default function DistanceRitaseReport({ date, shiftCode, equipmentId, onL
           { header: 'Operator', value: (x) => x.operator },
           { header: 'Start Lokasi', value: (x) => (x.c ? x.c.startLocation : x.marker?.side === 'start' ? `${x.marker.segment} (Start)` : '') },
           { header: 'Start Vessel Status', value: (x) => (x.c ? statusLabel(x.c.startStatus) : x.marker?.side === 'start' ? statusLabel(x.marker.status) : '') },
-          { header: 'Start Waktu', value: (x) => (x.c ? formatTime(x.c.start) : '') },
+          { header: 'Start Waktu', value: (x) => (x.c ? formatTime(x.c.start) : x.marker?.side === 'start' ? x.marker.time : '') },
           { header: 'Stop Lokasi', value: (x) => (x.c ? x.c.endLocation : x.marker?.side === 'end' ? `${x.marker.segment} (End)` : '') },
           { header: 'Stop Vessel Status', value: (x) => (x.c ? statusLabel(x.c.endStatus) : x.marker?.side === 'end' ? statusLabel(x.marker.status) : '') },
-          { header: 'Stop Waktu', value: (x) => (x.c ? formatTime(x.c.end) : '') },
+          { header: 'Stop Waktu', value: (x) => (x.c ? formatTime(x.c.end) : x.marker?.side === 'end' ? x.marker.time : '') },
           { header: 'Durasi with Rest Time', value: (x) => (x.c ? formatSeconds(x.c.seconds) : '') },
           { header: 'Durasi with Rest Time (menit)', numFmt: '0.0', value: (x) => (x.c ? min(x.c.seconds) : '') },
           { header: 'Durasi without Rest Time', value: (x) => (x.c ? formatSeconds(netSeconds(x.c)) : '') },
@@ -207,7 +210,7 @@ export default function DistanceRitaseReport({ date, shiftCode, equipmentId, onL
                   <td style={td} colSpan={11}>Total cycle</td>
                   <td style={{ ...td, textAlign: 'center' }}>{countOf(g)}</td>
                 </tr>
-                {detailRows(g).map((x, i) => {
+                {detailRows(g, win).map((x, i) => {
                   const c = x.c
                   const m = x.marker
                   return (
@@ -217,10 +220,10 @@ export default function DistanceRitaseReport({ date, shiftCode, equipmentId, onL
                       <td style={td}>{x.operator || '-'}</td>
                       <td style={td}>{c ? c.startLocation : m?.side === 'start' ? `${m.segment} (Start)` : ''}</td>
                       <td style={td}>{c ? <VesselTag v={c.startStatus} /> : m?.side === 'start' && <VesselTag v={m.status} />}</td>
-                      <td style={td}>{c ? formatTime(c.start) : ''}</td>
+                      <td style={td}>{c ? formatTime(c.start) : m?.side === 'start' ? m.time : ''}</td>
                       <td style={td}>{c ? c.endLocation : m?.side === 'end' ? `${m.segment} (End)` : ''}</td>
                       <td style={td}>{c ? <VesselTag v={c.endStatus} /> : m?.side === 'end' && <VesselTag v={m.status} />}</td>
-                      <td style={td}>{c ? formatTime(c.end) : ''}</td>
+                      <td style={td}>{c ? formatTime(c.end) : m?.side === 'end' ? m.time : ''}</td>
                       <td style={{ ...td, textAlign: 'right' }}>{c ? formatSeconds(c.seconds) : ''}</td>
                       <td style={{ ...td, textAlign: 'right', fontWeight: 600 }}>{c ? formatSeconds(netSeconds(c)) : ''}</td>
                       <td style={{ ...td, textAlign: 'right' }}>{c ? `${formatNumber(c.km, 1)} km` : ''}</td>

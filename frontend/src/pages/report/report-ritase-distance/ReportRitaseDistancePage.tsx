@@ -18,8 +18,10 @@ export default function ReportRitaseDistancePage() {
   const [f, set] = useFilters({ date: now.date })
   const { data: shifts = [] } = useShifts()
   const [exp, setExp] = useState<{ run: () => void; loading: boolean; disabled: boolean }>()
-  const shiftName = f.shift ? (shifts.find((s) => s.shift_code === f.shift)?.shift_name ?? f.shift) : 'Semua shift'
-  const printUrl = `/print/report-ritase-distance?date=${f.date ?? ''}&shift=${f.shift ?? ''}&equipment=${f.equipment ?? ''}&preview=1`
+  // Shift wajib dipilih (Shift 1 / Shift 2); bila belum, otomatis shift yang sedang berjalan
+  const shift = f.shift ?? now.shift ?? shifts[0]?.shift_code
+  const shiftName = shift ? (shifts.find((s) => s.shift_code === shift)?.shift_name ?? shift) : ''
+  const printUrl = `/print/report-ritase-distance?date=${f.date ?? ''}&shift=${shift ?? ''}&equipment=${f.equipment ?? ''}&preview=1`
 
   return (
     <>
@@ -35,9 +37,9 @@ export default function ReportRitaseDistancePage() {
         }
       />
       <div style={{ marginBottom: 12 }}>
-        <FilterBar fields={[{ type: 'date' }, { type: 'shift', allowAll: true }, { type: 'equipment' }]} values={f} onChange={set} />
+        <FilterBar fields={[{ type: 'date' }, { type: 'shift' }, { type: 'equipment' }]} values={{ ...f, shift }} onChange={set} />
       </div>
-      <DistanceRitaseReport date={f.date} shiftCode={f.shift} equipmentId={f.equipment} exportName={`cycle_based_on_distance_${f.date}_${f.shift ?? 'semua-shift'}`} onExportState={setExp} />
+      <DistanceRitaseReport date={f.date} shiftCode={shift} equipmentId={f.equipment} exportName={`cycle_based_on_distance_${f.date}_${shift ?? ''}`} onExportState={setExp} />
     </>
   )
 }
