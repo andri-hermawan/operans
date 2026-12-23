@@ -142,3 +142,8 @@
   right: 10px;
   z-index: 500;
 }
+
+/* baris total per kelompok pada tabel (DataTable group) */
+.groupTotalRow > td {
+  background: #e5e7eb !important;
+}

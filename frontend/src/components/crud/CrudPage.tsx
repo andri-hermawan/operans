@@ -158,6 +158,7 @@ export default function CrudPage<T>({ config: c }: { config: CrudConfig<T> }) {
         onRetry={() => query.refetch()}
         updatedAt={query.dataUpdatedAt}
         searchable={c.searchable ?? true}
+        group={c.group && { ...c.group, totals: Object.fromEntries(Object.entries(c.group.totals).map(([k, fn]) => [k, (rows: T[]) => fn(rows, filters)])) }}
         exportName={c.exportName}
         actions={actions}
         toolbar={

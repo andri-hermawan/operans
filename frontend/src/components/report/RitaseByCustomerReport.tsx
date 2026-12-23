@@ -22,7 +22,8 @@ const td = { border, padding: '4px 8px', textAlign: 'right' as const, whiteSpace
 const codeOf = (c: string) => c.replace(/^PT\.?\s*/i, '').trim()
 const dash = (n: number) => (n ? formatNumber(n) : '-')
 
-export default function RitaseByCustomerReport({ rows, totalLabel }: Props) {
+/** Matriks laporan: customer (berurutan), unit (berurutan), jumlah per unit per customer, total ritase & jumlah unit yang jalan. */
+export function ritaseMatrix(rows: RitaseCustomerCell[]) {
   const found = [...new Set(rows.filter((r) => r.customer !== '').map((r) => r.customer))]
   const rank = (c: string) => { const i = CUSTOMERS.indexOf(codeOf(c)); return i < 0 ? CUSTOMERS.length : i }
   const customers = [...found].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))
@@ -36,6 +37,14 @@ export default function RitaseByCustomerReport({ rows, totalLabel }: Props) {
   const units = [...perUnit.keys()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
   const grand = rows.reduce((s, r) => s + r.count, 0)
   const running = [...perUnit.values()].filter((m) => [...m.values()].some((n) => n > 0)).length // unit yang punya ritase
+  return { customers, units, perUnit, grand, running }
+}
+
+/** Judul kolom customer: "PT. SWE". */
+export const customerTitle = (c: string) => (c === '-' ? '-' : `PT. ${codeOf(c)}`)
+
+export default function RitaseByCustomerReport({ rows, totalLabel }: Props) {
+  const { customers, units, perUnit, grand, running } = ritaseMatrix(rows)
   const half = Math.ceil(units.length / 2)
   const blocks = units.length ? [units.slice(0, half), units.slice(half)].filter((b) => b.length) : []
 
@@ -49,7 +58,7 @@ export default function RitaseByCustomerReport({ rows, totalLabel }: Props) {
             <th colSpan={Math.max(customers.length, 1)} style={th}>RITASE HAULING MITRA</th>
           </tr>
           <tr>
-            {customers.length ? customers.map((c) => <th key={c} style={{ ...th, fontWeight: 500 }}>{c === '-' ? '-' : `PT. ${codeOf(c)}`}</th>) : <th style={{ ...th, fontWeight: 500 }}>-</th>}
+            {customers.length ? customers.map((c) => <th key={c} style={{ ...th, fontWeight: 500 }}>{customerTitle(c)}</th>) : <th style={{ ...th, fontWeight: 500 }}>-</th>}
           </tr>
         </thead>
         <tbody>

@@ -8,7 +8,7 @@ import type { FilterField, FilterValues } from './filter.types'
 import type { FieldDef } from './form.types'
 import type { ImportType } from './import.types'
 import type { Shift } from './shift.types'
-import type { Column } from './table.types'
+import type { Column, TableGroup } from './table.types'
 
 /** Konteks yang diberikan ke fungsi API konfigurasi. */
 export interface CrudCtx {
@@ -47,6 +47,8 @@ export interface CrudConfig<T> {
   importType?: ImportType
   exportName?: string
   searchable?: boolean
+  /** Kelompokkan baris + baris total per kelompok. */
+  group?: Omit<TableGroup<T>, 'totals'> & { totals: Record<string, (rows: T[], filters: FilterValues) => ReactNode> }
   /** Aksi tambahan per baris (mis. Reset Password). */
   rowActions?: (row: T, ctx: CrudCtx) => ReactNode
   /** Ringkasan di atas tabel (mis. total net). */

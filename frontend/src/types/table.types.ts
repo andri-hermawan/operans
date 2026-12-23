@@ -22,6 +22,17 @@ export interface Column<T> {
   exportable?: boolean
 }
 
+/** Kelompokkan baris (mis. per Asset ID); di bawah tiap kelompok ada satu baris total. Hanya tampilan desktop; urut kolom dimatikan. */
+export interface TableGroup<T> {
+  by: (row: T) => string
+  /** key kolom tempat tulisan "Total" (rata kanan, biasanya kolom tepat sebelum kolom yang dijumlah) */
+  labelColumn: string
+  /** isi baris total per key kolom (kolom lain kosong) */
+  totals: Record<string, (rows: T[]) => ReactNode>
+  /** nilai baris total di Excel per key kolom (angka); kolom lain kosong */
+  totalValues?: Record<string, (rows: T[]) => ExcelCell>
+}
+
 export interface DataTableProps<T> {
   rows: T[] | undefined
   columns: Column<T>[]
@@ -43,6 +54,7 @@ export interface DataTableProps<T> {
   onRowClick?: (row: T) => void
   /** Tinggi area scroll tabel (desktop). */
   scrollY?: number | string
+  group?: TableGroup<T>
 }
 
 /** Pengaturan tambahan kolom (menimpa bawaan pembuat kolom). */

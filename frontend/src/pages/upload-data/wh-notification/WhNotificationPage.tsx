@@ -2,6 +2,7 @@
 import { workHourApi } from '@/services/api/daily.api'
 import type { CrudConfig } from '@/types/crud.types'
 import type { WorkHourNotification } from '@/types/daily.types'
+import { formatNumber } from '@/utils/format'
 import { hhmm } from '@/utils/time'
 import CrudPage from '@/components/crud/CrudPage'
 import { dailyCrud, dailyDefaults, dailyFilters, dailyToForm, dateShiftUnitColumns, dateShiftUnitFields } from '@/components/crud/dailyConfig'
@@ -26,6 +27,20 @@ const workHourConfig: CrudConfig<WorkHourNotification> = {
     col.text('dedicated', 'Dedicated', { mobile: 'hide' }),
     col.text('remark', 'Remark', { mobile: 'hide' }),
   ],
+  // dikelompokkan per Asset ID; satu baris total jam di bawah tiap unit
+  group: {
+    by: (r) => r.equipment_code,
+    labelColumn: 'ended_at',
+    totalValues: { total_hours: (rows) => Math.round(rows.reduce((t, r) => t + (r.total_hours ?? 0), 0) * 100) / 100 },
+    // Total per unit harus pas satu hari (semua shift = 24 jam) atau satu shift (12 jam); selain itu merah
+    totals: {
+      total_hours: (rows, f) => {
+        const sum = Math.round(rows.reduce((t, r) => t + (r.total_hours ?? 0), 0) * 100) / 100
+        const expected = f.shift ? 12 : 24
+        return <span style={sum !== expected ? { color: '#dc2626' } : undefined}>{formatNumber(sum, 2)}</span>
+      },
+    },
+  },
   form: {
     width: 640,
     fields: [

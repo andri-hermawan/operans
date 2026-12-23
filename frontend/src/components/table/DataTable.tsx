@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Alert, Button, Card, Empty, Grid, Input, List, Space, Table, type TableColumnsType } from 'antd'
 import { Download, RefreshCw, Search } from 'lucide-react'
 
@@ -28,10 +28,47 @@ export default function DataTable<T>(p: DataTableProps<T>) {
     return rows.filter((r) => p.columns.some((c) => String(valueOf(c, r) ?? '').toLowerCase().includes(term)))
   }, [p.rows, p.columns, q])
 
+  // Mode kelompok: baris diurut per kelompok, lalu satu baris total di bawah tiap kelompok
+  type Item = { __total: true; key: string; rows: T[] } | { __total?: false; row: T; no: number }
+  const items = useMemo<Item[] | undefined>(() => {
+    const g = p.group
+    if (!g) return undefined
+    const by = new Map<string, T[]>()
+    for (const r of filtered) by.set(g.by(r), [...(by.get(g.by(r)) ?? []), r])
+    const out: Item[] = []
+    let no = 0
+    for (const key of [...by.keys()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))) {
+      const rows = by.get(key)!
+      rows.forEach((row) => out.push({ row, no: no++ }))
+      out.push({ __total: true, key, rows })
+    }
+    return out
+  }, [filtered, p.group])
+
   const doExport = async () => {
     setExporting(true)
     try {
       const cols = p.columns.filter((c) => c.exportable !== false)
+      const g = p.group
+      if (g && items) {
+        // sama dengan tabel: baris per kelompok + baris total di bawahnya
+        await downloadExcel(p.exportName!, [
+          {
+            name: p.exportName!,
+            rows: items as never[],
+            columns: cols.map((c) => ({
+              header: c.title,
+              numFmt: c.numFmt,
+              value: (r: never) => {
+                const it = r as Item
+                if (!it.__total) return valueOf(c, it.row)
+                return c.key === g.labelColumn ? 'Total' : (g.totalValues?.[c.key]?.(it.rows) ?? '')
+              },
+            })),
+          },
+        ])
+        return
+      }
       await downloadExcel(p.exportName!, [{ name: p.exportName!, rows: filtered as never[], columns: cols.map((c) => ({ header: c.title, numFmt: c.numFmt, value: (r: never) => valueOf(c, r as T) })) }])
     } finally {
       setExporting(false)
@@ -97,7 +134,7 @@ export default function DataTable<T>(p: DataTableProps<T>) {
     align: c.align,
     fixed: c.fixed,
     ellipsis: false,
-    sorter: c.sortable
+    sorter: c.sortable && !p.group
       ? (a: T, b: T) => {
           const x = valueOf(c, a)
           const y = valueOf(c, b)
@@ -110,10 +147,44 @@ export default function DataTable<T>(p: DataTableProps<T>) {
   }))
   if (p.actions) columns.push({ key: '__actions', title: 'Actions', fixed: 'right', width: 110, align: 'center', render: (_: unknown, r: T) => p.actions!(r) })
 
+  // Mode kelompok: kolom dibungkus agar baris total memakai isi sendiri
+  const groupColumns: TableColumnsType<Item> | undefined =
+    p.group &&
+    columns.map((col) => ({
+      ...col,
+      render: (_: unknown, it: Item) => {
+        if (it.__total) {
+          const g = p.group!
+          const key = String(col.key)
+          if (key === g.labelColumn) return <div style={{ textAlign: 'right' }}><b>Total</b></div>
+          const t = g.totals[key]
+          return t ? <b>{t(it.rows)}</b> : null
+        }
+        return (col.render as (v: unknown, r: T, i: number) => ReactNode)(undefined, it.row, it.no)
+      },
+    })) as TableColumnsType<Item>
+
   return (
     <Card size="small">
       {toolbar}
       {errorBox}
+      {items && groupColumns ? (
+        <Table<Item>
+          size="small"
+          columns={groupColumns}
+          dataSource={items}
+          rowKey={(it) => (it.__total ? `total:${it.key}` : keyOf(p.rowKey, it.row))}
+          loading={p.loading}
+          scroll={{ x: 'max-content', y: p.scrollY }}
+          rowClassName={(it) => (it.__total ? styles.groupTotalRow : '')}
+          locale={{ emptyText: <Empty description="Tidak ada data" /> }}
+          pagination={{
+            defaultPageSize: 50,
+            showSizeChanger: true,
+            pageSizeOptions: [25, 50, 100, 200],
+          }}
+        />
+      ) : (
       <Table<T>
         size="small"
         columns={columns}
@@ -130,6 +201,7 @@ export default function DataTable<T>(p: DataTableProps<T>) {
           showTotal: (total, [from, to]) => `${from}–${to} dari ${total} data`,
         }}
       />
+      )}
     </Card>
   )
 }
