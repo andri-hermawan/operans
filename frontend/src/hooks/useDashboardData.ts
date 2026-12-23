@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import type { AlertHourRow, DashboardKpi, DashboardUnitRow, UnitListItem, TimeUsage } from '@/types/dashboard.types'
+import type { AlertHourRow, DashboardKpi, DashboardUnitRow, FuelTankRow, UnitListItem, TimeUsage } from '@/types/dashboard.types'
 import type { Slot } from '@/types/telemetry.types'
 import { alertTypeLabel } from '@/utils/colors'
 import { TYPE_DUMP_TRUCK, TYPE_FUEL_TRUCK, TYPE_WATER_TRUCK } from '@/utils/equipmentType'
@@ -19,6 +19,12 @@ import { useShifts } from './useShifts'
 import { useActivity } from './useTelemetry'
 
 const round = (v: number, d = 1) => Math.round(v * 10 ** d) / 10 ** d
+/** Urutan status di tabel sisa fuel: running, idle, stop, breakdown, lalu offline. */
+const STATUS_ORDER = ['running', 'idle', 'stop', 'breakdown', 'offline']
+export const statusRank = (s: string) => {
+  const i = STATUS_ORDER.indexOf(s)
+  return i < 0 ? STATUS_ORDER.length : i
+}
 const sum = (vs: number[]) => vs.reduce((s, v) => s + v, 0)
 
 /** Unit milik sendiri. Kode berawalan DT8 (mis. DT809093) = unit mitra, tidak dihitung di produksi. */
@@ -168,6 +174,44 @@ export function useDashboardData(slot: Slot) {
 
   const ownRows = useMemo(() => rows.filter((r) => isOwnUnit(r.code)), [rows])
 
+  /**
+   * Sisa fuel di tangki per unit: kondisi live terakhir (realtime lewat WebSocket), dilengkapi
+   * pemakaian + pengisian pada tanggal/shift terpilih. Urut: status (running, idle, ...) lalu sisa liter terbanyak.
+   */
+  const fuelTank = useMemo<FuelTankRow[]>(() => {
+    const info = new Map(equipments.map((e) => [e.id, e]))
+    const perf = new Map(rows.map((r) => [r.code, r]))
+    const act = new Map((activity.data?.data ?? []).map((a) => [a.equipment_id, a]))
+    return states
+      .map<FuelTankRow>((s) => {
+        const code = codeOf(s.equipment_id)
+        const p = perf.get(code)
+        const a = act.get(s.equipment_id)
+        const liter = s.fuel_volume_liter
+        const percent = s.fuel_percent
+        const burn = p?.burn ?? 0
+        const level = percent == null ? 'unknown' : percent < 15 ? 'critical' : percent < 25 ? 'low' : 'ok'
+        return {
+          code,
+          type: info.get(s.equipment_id)?.equipment_type ?? null,
+          status: s.is_breakdown ? 'breakdown' : (s.equipment_status ?? 'offline'),
+          liter,
+          percent,
+          capacity: liter != null && percent ? round((liter / percent) * 100, 0) : null,
+          lastEventAt: s.event_time,
+          location: s.segment_name,
+          operator: s.operator_name,
+          startLiter: a?.fuel_start_liter ?? null,
+          filled: round(a?.fuel_increase_liter ?? 0, 0),
+          used: round(a?.fuel_decrease_liter ?? 0, 0),
+          burn,
+          mileage: round(p?.mileage ?? 0, 1),
+          level,
+        }
+      })
+      .sort((a, b) => statusRank(a.status) - statusRank(b.status) || (b.liter ?? -1) - (a.liter ?? -1) || a.code.localeCompare(b.code))
+  }, [states, equipments, rows, activity.data, codeOf])
+
   const kpi = useMemo<DashboardKpi>(() => {
     const units = states.length || rows.length
     const online = states.filter((s) => s.equipment_status && s.equipment_status !== 'offline').length
@@ -237,6 +281,7 @@ export function useDashboardData(slot: Slot) {
     noTelemetryReady: activity.isSuccess,
     rows,
     ownRows,
+    fuelTank,
     timeUsage,
     alertByType,
     alertByHour,

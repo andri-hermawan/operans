@@ -23,6 +23,34 @@ export interface UnitListItem {
   remarks?: string | null
 }
 
+/** Satu unit di tabel Sisa fuel di tangki (data live terakhir + pemakaian shift terpilih). */
+export interface FuelTankRow {
+  code: string
+  type: string | null
+  /** running | idle | stop | offline | breakdown */
+  status: string
+  /** Sisa fuel (liter) dan persen terhadap tangki; null = sensor belum mengirim. */
+  liter: number | null
+  percent: number | null
+  /** Kapasitas tangki (liter), dihitung dari liter ÷ persen; null bila tidak bisa dihitung. */
+  capacity: number | null
+  /** Waktu data fuel terakhir. */
+  lastEventAt: string | null
+  location: string | null
+  operator: string | null
+  /** Sisa fuel di awal shift (liter); null = belum ada data shift ini. */
+  startLiter: number | null
+  /** Kenaikan (pengisian) dan penurunan (pemakaian) fuel selama tanggal + shift terpilih. */
+  filled: number
+  used: number
+  /** km per liter pada shift terpilih (0 = belum ada). */
+  burn: number
+  /** Jarak tempuh pada tanggal + shift terpilih (km). */
+  mileage: number
+  /** critical < 15 %, low < 25 %, ok, unknown = tidak ada data fuel. */
+  level: 'critical' | 'low' | 'ok' | 'unknown'
+}
+
 export interface DashboardKpi {
   units: number
   online: number

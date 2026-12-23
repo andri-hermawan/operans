@@ -18,6 +18,7 @@ import { AlertByHourChart, AlertByTypeChart } from './components/AlertCharts'
 import BreakdownFeed from './components/BreakdownFeed'
 import Chapter from './components/Chapter'
 import FleetByType from './components/FleetByType'
+import FuelTankTable from './components/FuelTankTable'
 import UnitListModal from './components/UnitListModal'
 import RecentAlerts from './components/RecentAlerts'
 import TimeUsageChart from './components/TimeUsageChart'
@@ -158,7 +159,9 @@ export default function DashboardPage() {
           { icon: Fuel, label: 'BBM terisi', value: n(kpi.fuelFilled), unit: 'L', color: brand.success },
           { icon: MapPin, label: 'Burn ratio', value: n(kpi.burn, 2), unit: 'km/L', color: brand.accent },
         ]}
-      />
+      >
+        <FuelTankTable rows={d.fuelTank} label={`${slot.date}${d.shift ? `_${d.shift.shift_name}` : ''}`} loading={d.loading} />
+      </Chapter>
 
       <Chapter
         no={6}
