@@ -2,7 +2,7 @@
 // Kolom lain membantu analisa: kapasitas, pemakaian shift, burn rate, perkiraan jarak tersisa, dan kondisi level.
 import { Badge, Button, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { Download } from 'lucide-react'
+import { Download, Printer } from 'lucide-react'
 
 import type { FuelTankRow } from '@/types/dashboard.types'
 import type { ExcelColumn, ExcelSheet } from '@/types/excel.types'
@@ -10,7 +10,10 @@ import { brand, equipmentStatusColor, equipmentStatusLabel } from '@/utils/color
 import { downloadExcel } from '@/utils/excel'
 import { formatNumber } from '@/utils/format'
 import { statusRank } from '@/hooks/useDashboardData'
+import { appUrl } from '@/utils/basePath'
 import { toLocal } from '@/utils/time'
+
+import { REFILL_MAX_LITER, refillAdvice } from './fuelRefill'
 
 const LEVEL = {
   critical: { label: 'Kritis (< 15%)', color: brand.danger },
@@ -18,10 +21,6 @@ const LEVEL = {
   ok: { label: 'Normal', color: brand.success },
   unknown: { label: 'Tidak ada data', color: brand.muted },
 } as const
-
-/** Standar pengisian: sisa fuel di atas batas ini belum dianjurkan diisi. */
-const REFILL_MAX_LITER = 70
-const refillAdvice = (liter: number | null) => (liter == null ? '' : liter > REFILL_MAX_LITER ? 'Tunda Isi' : 'Disarankan Isi')
 
 const levelColor = (p: number | null) => (p == null ? brand.muted : p < 15 ? brand.danger : p < 25 ? brand.warning : brand.success)
 const num = (digits: number) => (v: number | null) => (v == null || v === 0 ? '-' : formatNumber(v, digits))
@@ -77,6 +76,7 @@ const columns: ColumnsType<FuelTankRow> = [
     onFilter: (v, r) => r.liter != null && (v === 'no') === (r.liter > REFILL_MAX_LITER),
     render: (_: unknown, r) => (r.liter == null ? '-' : <Tag color={r.liter > REFILL_MAX_LITER ? 'default' : 'blue'}>{refillAdvice(r.liter)}</Tag>),
   },
+  { title: 'AVG (L/jam)', dataIndex: 'lph', align: 'right', sorter: byNum('lph'), render: num(1) },
   { title: 'Kapasitas (L)', dataIndex: 'capacity', hidden: true, align: 'right', sorter: byNum('capacity'), render: num(0) },
   { title: 'Burn (km/L)', dataIndex: 'burn', hidden: true, align: 'right', sorter: byNum('burn'), render: num(2) },
   { title: 'Jarak (km)', dataIndex: 'mileage', align: 'right', sorter: byNum('mileage'), render: num(1) },
@@ -96,6 +96,8 @@ const EXCEL: ExcelColumn<FuelTankRow>[] = [
   { header: 'In (L)', value: (r) => r.filled, numFmt: '#,##0' },
   { header: 'Out (L)', value: (r) => r.used, numFmt: '#,##0' },
   { header: `Ref (>${REFILL_MAX_LITER} L)`, value: (r) => refillAdvice(r.liter) },
+  { header: 'Jam mesin hidup', value: (r) => r.engineHours || null, numFmt: '0.00' },
+  { header: 'Rata-rata (L/jam)', value: (r) => r.lph, numFmt: '0.0' },
   { header: 'Kapasitas (L)', value: (r) => r.capacity, numFmt: '#,##0' },
   { header: 'Burn (km/L)', value: (r) => r.burn || null, numFmt: '0.00' },
   { header: 'Jarak (km)', value: (r) => r.mileage, numFmt: '#,##0.0' },
@@ -108,10 +110,12 @@ interface Props {
   rows: FuelTankRow[]
   /** Dipakai di nama file, mis. "2026-12-23_Shift 1". */
   label: string
+  /** Alamat halaman cetak PDF (tanggal + shift sudah terisi). */
+  printUrl: string
   loading?: boolean
 }
 
-export default function FuelTankTable({ rows, label, loading }: Props) {
+export default function FuelTankTable({ rows, label, printUrl, loading }: Props) {
   // pilihan filter Lokasi = lokasi yang ada di data saat ini
   const locations = [...new Set(rows.map((r) => r.location).filter((l): l is string => !!l))].sort()
   const cols = columns.map((c) => ('dataIndex' in c && c.dataIndex === 'location' ? { ...c, filters: locations.map((l) => ({ value: l, text: l })) } : c))
@@ -120,13 +124,18 @@ export default function FuelTankTable({ rows, label, loading }: Props) {
     <div style={{ marginTop: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
         <span style={{ fontWeight: 600 }}>Sisa fuel di tangki (realtime) · urut status lalu fuel terbanyak</span>
-        <Button icon={<Download size={14} />} onClick={exportExcel} disabled={!rows.length}>
-          Export Excel
-        </Button>
+        <span style={{ display: 'flex', gap: 8 }}>
+          <Button icon={<Printer size={14} />} onClick={() => window.open(appUrl(printUrl), '_blank')} disabled={!rows.length}>
+            Export PDF
+          </Button>
+          <Button icon={<Download size={14} />} onClick={exportExcel} disabled={!rows.length}>
+            Export Excel
+          </Button>
+        </span>
       </div>
       <Table<FuelTankRow>
         size="small"
-        rowKey="code"
+        rowKey="id"
         loading={loading}
         columns={cols}
         dataSource={rows}

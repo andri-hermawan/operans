@@ -57,3 +57,16 @@ func TestLoadSourceCarriedWithoutPosition(t *testing.T) {
 		t.Fatalf("tanpa posisi nilai lama harus dibawa, got %v", got)
 	}
 }
+
+func TestLoadSourceClearedWhenLeavingStockpile(t *testing.T) {
+	prev := &LiveState{VesselStatus: strp(VesselLoaded), LoadSource: strp("Stock ROM SWE"), LocationCategory: strp(CategoryStockpile)}
+	out := &Event{Derived: Derived{GeofenceFID: new(int32), LocationCategory: strp("Trase Utama"), SegmentName: strp("Km 00+000 - 01+000"), VesselStatus: strp(VesselEmpty)}}
+	if got := nextLoadSource(prev, out); got != nil {
+		t.Fatalf("keluar Stockpile harus mengosongkan nama, got %v", *got)
+	}
+	// masih di dalam Stockpile → nama belum dibuang
+	in := &Event{Derived: Derived{GeofenceFID: new(int32), LocationCategory: strp(CategoryStockpile), SegmentName: strp("Stockpile A"), VesselStatus: strp(VesselLoaded)}}
+	if got := nextLoadSource(prev, in); got == nil || *got != "Stock ROM SWE" {
+		t.Fatalf("di dalam Stockpile nama harus tetap, got %v", got)
+	}
+}

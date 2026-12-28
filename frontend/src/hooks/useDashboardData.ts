@@ -179,6 +179,8 @@ export function useDashboardData(slot: Slot) {
    * pemakaian + pengisian pada tanggal/shift terpilih. Urut: status (running, idle, ...) lalu sisa liter terbanyak.
    */
   const fuelTank = useMemo<FuelTankRow[]>(() => {
+    // tunggu daftar unit termuat: tanpa itu kode unit belum diketahui (tampil "-")
+    if (!equipments.length) return []
     const info = new Map(equipments.map((e) => [e.id, e]))
     const perf = new Map(rows.map((r) => [r.code, r]))
     const act = new Map((activity.data?.data ?? []).map((a) => [a.equipment_id, a]))
@@ -190,8 +192,11 @@ export function useDashboardData(slot: Slot) {
         const liter = s.fuel_volume_liter
         const percent = s.fuel_percent
         const burn = p?.burn ?? 0
+        const used = round(a?.fuel_decrease_liter ?? 0, 0)
+        const engineHours = round((p?.running ?? 0) + (p?.idle ?? 0), 2)
         const level = percent == null ? 'unknown' : percent < 15 ? 'critical' : percent < 25 ? 'low' : 'ok'
         return {
+          id: s.equipment_id,
           code,
           type: info.get(s.equipment_id)?.equipment_type ?? null,
           status: s.is_breakdown ? 'breakdown' : (s.equipment_status ?? 'offline'),
@@ -203,13 +208,16 @@ export function useDashboardData(slot: Slot) {
           operator: s.operator_name,
           startLiter: a?.fuel_start_liter ?? null,
           filled: round(a?.fuel_increase_liter ?? 0, 0),
-          used: round(a?.fuel_decrease_liter ?? 0, 0),
+          used,
+          engineHours,
+          lph: engineHours > 0 && used > 0 ? round(used / engineHours, 1) : null,
           burn,
           mileage: round(p?.mileage ?? 0, 1),
           level,
         }
       })
-      .sort((a, b) => statusRank(a.status) - statusRank(b.status) || (b.liter ?? -1) - (a.liter ?? -1) || a.code.localeCompare(b.code))
+      // unit tanpa data fuel (mis. WT/FT) paling bawah, lalu status, lalu sisa terbanyak
+      .sort((a, b) => Number(a.liter == null) - Number(b.liter == null) || statusRank(a.status) - statusRank(b.status) || (b.liter ?? -1) - (a.liter ?? -1) || a.code.localeCompare(b.code))
   }, [states, equipments, rows, activity.data, codeOf])
 
   const kpi = useMemo<DashboardKpi>(() => {

@@ -26,6 +26,8 @@ export const router = createBrowserRouter([
   { path: '/print/report-ritase-by-customer', lazy: async () => ({ Component: (await import('@/pages/print/PrintReportRitaseByCustomerPage')).default }) },
   { path: '/print/report-haul-queue', lazy: async () => ({ Component: (await import('@/pages/print/PrintReportHaulQueuePage')).default }) },
   { path: '/print/report-weighbridge-queue', lazy: async () => ({ Component: (await import('@/pages/print/PrintReportWeighbridgeQueuePage')).default }) },
+  { path: '/print/dashboard-units', lazy: async () => ({ Component: (await import('@/pages/print/PrintDashboardUnitsPage')).default }) },
+  { path: '/print/dashboard-fuel', lazy: async () => ({ Component: (await import('@/pages/print/PrintDashboardFuelPage')).default }) },
   { path: '/print/report-ritase-distance', lazy: async () => ({ Component: (await import('@/pages/print/PrintReportRitaseDistancePage')).default }) },
   { path: '/print/report-executive-emplacement', lazy: async () => ({ Component: (await import('@/pages/print/PrintReportExecutiveEmplacementPage')).default }) },
   {

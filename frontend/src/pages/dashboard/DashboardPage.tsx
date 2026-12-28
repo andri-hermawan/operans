@@ -160,7 +160,8 @@ export default function DashboardPage() {
           { icon: MapPin, label: 'Burn ratio', value: n(kpi.burn, 2), unit: 'km/L', color: brand.accent },
         ]}
       >
-        <FuelTankTable rows={d.fuelTank} label={`${slot.date}${d.shift ? `_${d.shift.shift_name}` : ''}`} loading={d.loading} />
+        <FuelTankTable rows={d.fuelTank} label={`${slot.date}${d.shift ? `_${d.shift.shift_name}` : ''}`}
+          printUrl={`/print/dashboard-fuel?date=${slot.date ?? ''}&shift=${slot.shift ?? ''}&preview=1`} loading={d.loading} />
       </Chapter>
 
       <Chapter
@@ -192,7 +193,12 @@ export default function DashboardPage() {
       </Chapter>
 
       <Chapter no={7} title="Rincian per asset">
-        <UnitPerformanceTable rows={d.rows} loading={d.loading} />
+        <UnitPerformanceTable
+          rows={d.ownRows}
+          label={`${slot.date}${d.shift ? `_${d.shift.shift_name}` : ''}`}
+          printUrl={`/print/dashboard-units?date=${slot.date ?? ''}&shift=${slot.shift ?? ''}&preview=1`}
+          loading={d.loading}
+        />
       </Chapter>
     </div>
   )

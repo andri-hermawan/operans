@@ -25,6 +25,7 @@ export interface UnitListItem {
 
 /** Satu unit di tabel Sisa fuel di tangki (data live terakhir + pemakaian shift terpilih). */
 export interface FuelTankRow {
+  id: string
   code: string
   type: string | null
   /** running | idle | stop | offline | breakdown */
@@ -43,6 +44,9 @@ export interface FuelTankRow {
   /** Kenaikan (pengisian) dan penurunan (pemakaian) fuel selama tanggal + shift terpilih. */
   filled: number
   used: number
+  /** Jam mesin hidup (running + idle) pada shift terpilih, dan konsumsi rata-rata liter per jam = Out ÷ jam; null bila belum ada. */
+  engineHours: number
+  lph: number | null
   /** km per liter pada shift terpilih (0 = belum ada). */
   burn: number
   /** Jarak tempuh pada tanggal + shift terpilih (km). */

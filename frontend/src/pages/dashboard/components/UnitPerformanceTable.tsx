@@ -1,8 +1,12 @@
 // Ringkasan kinerja tiap unit pada shift ini. PA diberi batang warna (hijau ≥ 90, kuning ≥ 75, merah di bawahnya).
-import { Badge, Progress, Table } from 'antd'
+import { Badge, Button, Progress, Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
+import { Download, Printer } from 'lucide-react'
 
 import type { DashboardUnitRow } from '@/types/dashboard.types'
+import type { ExcelColumn, ExcelSheet } from '@/types/excel.types'
+import { appUrl } from '@/utils/basePath'
+import { downloadExcel } from '@/utils/excel'
 import { brand, equipmentStatusColor, equipmentStatusLabel } from '@/utils/colors'
 import { formatNumber } from '@/utils/format'
 
@@ -32,16 +36,57 @@ const columns: ColumnsType<DashboardUnitRow> = [
   { title: 'Alert', dataIndex: 'alerts', align: 'right', fixed: 'right', width: 80, sorter: (a, b) => a.alerts - b.alerts, render: (v: number) => (v ? <b style={{ color: brand.danger }}>{v}</b> : '-') },
 ]
 
-export default function UnitPerformanceTable({ rows, loading }: { rows: DashboardUnitRow[]; loading?: boolean }) {
+type NumberedRow = DashboardUnitRow & { no: number }
+
+const EXCEL: ExcelColumn<NumberedRow>[] = [
+  { header: 'No', value: (r) => r.no, width: 6 },
+  { header: 'Asset ID', value: (r) => r.code },
+  { header: 'Status', value: (r) => equipmentStatusLabel[r.status] ?? r.status },
+  { header: 'PA (%)', value: (r) => r.pa, numFmt: '0' },
+  { header: 'Running (jam)', value: (r) => r.running, numFmt: '0.00' },
+  { header: 'Idle (jam)', value: (r) => r.idle, numFmt: '0.00' },
+  { header: 'Breakdown (jam)', value: (r) => r.breakdown, numFmt: '0.00' },
+  { header: 'Ritase', value: (r) => r.ritase, numFmt: '#,##0' },
+  { header: 'Produksi (ton)', value: (r) => r.production, numFmt: '#,##0.0' },
+  { header: 'Avg (km/h)', value: (r) => r.avg, numFmt: '0.0' },
+  { header: 'Max (km/h)', value: (r) => r.max, numFmt: '0' },
+  { header: 'Jarak (km)', value: (r) => r.mileage, numFmt: '#,##0.0' },
+  { header: 'BBM turun (L)', value: (r) => r.fuelUsed, numFmt: '#,##0' },
+  { header: 'Burn (km/L)', value: (r) => r.burn, numFmt: '0.00' },
+  { header: 'Alert', value: (r) => r.alerts, numFmt: '0' },
+]
+
+interface Props {
+  rows: DashboardUnitRow[]
+  /** Dipakai di nama file, mis. "2026-12-28_Shift 1". */
+  label: string
+  /** Alamat halaman cetak PDF (tanggal + shift sudah terisi). */
+  printUrl: string
+  loading?: boolean
+}
+
+export default function UnitPerformanceTable({ rows, label, printUrl, loading }: Props) {
+  const exportExcel = () =>
+    downloadExcel(`rincian_per_asset_${label}`, [{ name: 'Rincian per Asset', columns: EXCEL, rows: rows.map((r, i) => ({ ...r, no: i + 1 })) } as ExcelSheet<unknown>])
   return (
-    <Table<DashboardUnitRow>
-      size="small"
-      rowKey="code"
-      loading={loading}
-      columns={columns}
-      dataSource={rows}
-      scroll={{ x: 1200 }}
-      pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
-    />
+    <>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginBottom: 8 }}>
+        <Button icon={<Printer size={14} />} onClick={() => window.open(appUrl(printUrl), '_blank')} disabled={!rows.length}>
+          Export PDF
+        </Button>
+        <Button icon={<Download size={14} />} onClick={exportExcel} disabled={!rows.length}>
+          Export Excel
+        </Button>
+      </div>
+      <Table<DashboardUnitRow>
+        size="small"
+        rowKey="code"
+        loading={loading}
+        columns={columns}
+        dataSource={rows}
+        scroll={{ x: 1200 }}
+        pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
+      />
+    </>
   )
 }
