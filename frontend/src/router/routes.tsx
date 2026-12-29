@@ -140,6 +140,7 @@ export const MENU: MenuEntry[] = [
 /** Halaman di luar menu. */
 const hidden = (path: string, title: string, resource: Resource, p: { page: Page }, accessKey?: string | false): PageRoute => ({ path, title, resource, menu: false, accessKey, ...p })
 const EXTRA: PageRoute[] = [
+  hidden('/help', 'Help', 'monitoring', page(() => import('@/pages/help/HelpPage')), false), // selalu terbuka
   hidden('/profile', 'Profil Saya', 'monitoring', page(() => import('@/pages/profile/ProfilePage')), false), // selalu terbuka
   // alert per jenis (FMS lama: route ada, menu disembunyikan)
   hidden('/fuel-alert', 'Fuel Alert', 'monitoring', page(() => import('@/pages/alert/fuel/FuelAlertPage')), 'alert'),

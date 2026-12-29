@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Avatar, Button, Dropdown, Grid, Layout, message, Select, Space, Typography, type MenuProps } from 'antd'
-import { KeyRound, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { CircleHelp, KeyRound, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 import { listProjects } from '@/services/api/project.api'
@@ -71,6 +71,7 @@ export default function Header({ isMobile }: { isMobile: boolean }) {
         <ProjectSwitcher compact={!screens.md} />
       </Space>
       <Space size={screens.sm ? 16 : 8}>
+      <Button type="text" aria-label="Help" title="Help" icon={<CircleHelp size={20} />} onClick={() => navigate('/help')} />
       <AlertBell />
       <Dropdown menu={{ items: userMenu }} placement="bottomRight" arrow trigger={['click']}>
         <button type="button" className={styles.userButton}>
